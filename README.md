@@ -66,12 +66,14 @@ https://linkseedcdn.lessonian.com/dist/linkseedai
 
 ### 4.2 版本目录
 
-`versions/v<版本>/` 的文件数随平台数变化。当前只发 macOS，含 5 个文件：
+`versions/v<版本>/` 的文件数随平台数变化。当前发 macOS 双架构，含 7 个文件：
 
 | 文件 | 说明 |
 | --- | --- |
 | `darwin-arm64.json` | 平台清单 |
+| `darwin-amd64.json` | 平台清单 |
 | `linkseed-<版本>-darwin-arm64.tar.gz` | CLI 包 |
+| `linkseed-<版本>-darwin-amd64.tar.gz` | CLI 包 |
 | `skills.json` | 技能包清单 |
 | `skills.tar.gz` | 技能包 |
 | `checksums.txt` | 全部产物的 sha256 |
@@ -150,7 +152,7 @@ FORCE=1 bash install/publish.sh
 ## 6. 版本限制
 
 - 当前 CLI 版本 `v0.1.1`。
-- 当前 CDN 只有 `darwin-arm64` 包。其他平台报「找不到平台清单」。
+- 当前 CDN 有 `darwin-arm64` 与 `darwin-amd64` 包。Linux、Windows 报「找不到平台清单」。
 - 报告脚本校验 `user_id` 一致性。数据混入其他学生时，拒绝生成报告。
 - 登录采用终端交互式输入。`linkseed auth login` 不输出 OAuth URL。
 

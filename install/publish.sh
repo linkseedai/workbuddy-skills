@@ -10,7 +10,7 @@
 #   BUCKET      默认 linkseedoss
 #   REGION      默认 cn-shanghai
 #   VERSION     默认读 linkseed-api/cli/pyproject.toml
-#   PLATFORMS   默认 darwin-arm64（当前只发 macOS）
+#   PLATFORMS   默认 darwin-arm64 darwin-amd64（当前只发 macOS 双架构）
 #   CLI_SRC     CLI 产物目录
 #   BASE_URL    分发入口，用于生成清单与刷新 CDN
 #   PREFIX      OSS 前缀，默认 dist/linkseedai
@@ -22,7 +22,7 @@ BUCKET="${BUCKET:-linkseedoss}"
 REGION="${REGION:-cn-shanghai}"
 BASE_URL="${BASE_URL:-https://linkseedcdn.lessonian.com/dist/linkseedai}"
 PREFIX="${PREFIX:-dist/linkseedai}"
-PLATFORMS="${PLATFORMS:-darwin-arm64}"
+PLATFORMS="${PLATFORMS:-darwin-arm64 darwin-amd64}"
 CLI_SRC="${CLI_SRC:-/Users/zhouzhou/dev/linkseed-api/dist/cli-release}"
 CLI_VERSION_FILE="${CLI_VERSION_FILE:-/Users/zhouzhou/dev/linkseed-api/cli/pyproject.toml}"
 
@@ -37,6 +37,42 @@ esac
 
 SKILLS=(linkseed-student-growth-report linkseed-class-diagnosis-report)
 CONNECTOR_SKILL=linkseed
+
+# 技能包用固定时间戳打包。同一内容必须产出同一 sha256，否则重发会漂移。
+pack_skills() {
+  STAGE_DIR="$1" TAR_OUT="$2" python3 - <<'PY'
+import gzip, io, os, tarfile
+
+stage = os.environ["STAGE_DIR"]
+out = os.environ["TAR_OUT"]
+mtime = int(os.environ.get("SOURCE_DATE_EPOCH", "315532800"))  # 1980-01-01
+
+rels = []
+for root, dirs, files in os.walk(stage):
+    dirs.sort()
+    files.sort()
+    rels.extend(os.path.relpath(os.path.join(root, n), stage) for n in dirs + files)
+rels.sort()
+
+buf = io.BytesIO()
+with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as tf:
+    for rel in rels:
+        path = os.path.join(stage, rel)
+        info = tf.gettarinfo(path, arcname="./" + rel)
+        info.mtime = mtime
+        info.uid = info.gid = 0
+        info.uname = info.gname = ""
+        if info.isreg():
+            with open(path, "rb") as fh:
+                tf.addfile(info, fh)
+        else:
+            tf.addfile(info)
+
+with open(out, "wb") as raw:
+    with gzip.GzipFile(filename="", mode="wb", compresslevel=9, mtime=0, fileobj=raw) as gz:
+        gz.write(buf.getvalue())
+PY
+}
 
 say()  { printf '%s\n' "$*"; }
 step() { printf '\n== %s ==\n' "$*"; }
@@ -95,9 +131,9 @@ find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null |
 find "$STAGE" -name '.DS_Store' -delete 2>/dev/null || true
 find "$STAGE" -name '*.pyc' -delete 2>/dev/null || true
 
-tar -czf "${OUT}/skills.tar.gz" -C "$STAGE" .
-say "  skills.tar.gz  $(du -h "${OUT}/skills.tar.gz" | cut -f1)"
-say "  包内顶层：$(tar -tzf "${OUT}/skills.tar.gz" | awk -F/ 'NF>1 && $1=="." {print $2}' | sort -u | tr '\n' ' ')"
+pack_skills "$STAGE" "${OUT}/skills.tar.gz"
+say "  skills.tar.gz  $(du -h "${OUT}/skills.tar.gz" | cut -f1)  sha256 $(shasum -a 256 "${OUT}/skills.tar.gz" | cut -c1-12)…"
+say "  包内顶层：$(tar -tzf "${OUT}/skills.tar.gz" | awk -F/ '{print $2}' | sort -u | tr '\n' ' ')"
 
 # 2. CLI 包。按平台逐个校验存在性。
 step "收集 CLI 包"

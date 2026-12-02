@@ -125,18 +125,20 @@ linkseedcdn.lessonian.com        CNAME → CDN 加速域名
 
 把清单拆成「单平台 / 技能包」两个独立小文件，是为了让安装脚本用 `sed` 就能解析，**不必依赖 jq 或 python3**（老师机器上不一定有）。
 
-`v0.1.1` 实际只发布 `darwin-arm64`，版本目录含 5 个文件：
+`v0.1.1` 实际发布 macOS 双架构，版本目录含 7 个文件：
 
 ```
 v0.1.1/
 ├── darwin-arm64.json
+├── darwin-amd64.json
 ├── skills.json
 ├── checksums.txt
 ├── linkseed-0.1.1-darwin-arm64.tar.gz
+├── linkseed-0.1.1-darwin-amd64.tar.gz
 └── skills.tar.gz
 ```
 
-其余平台清单在对应产物就绪后加入同一版本目录。不要上传指向空文件的清单，安装器会返回 404。
+Linux、Windows 清单在对应产物就绪后加入同一版本目录。不要上传指向空文件的清单，安装器会返回 404。
 
 ---
 
@@ -384,8 +386,8 @@ sh install.sh
 - [ ] 缓存规则按第 3.3 节配置，`latest.json` 已单独设短缓存
 - [ ] Range 透传、HTTPS 强制、HTTP/1.1 回退均开启
 - [ ] Referer 防盗链确认**关闭**
-- [ ] `v0.1.1` 的 `darwin-arm64` 产物上传完成，`checksums.txt` 校验通过
-- [ ] 其余平台产物补齐后加入同一版本目录
+- [ ] `v0.1.1` 的 macOS 双架构产物上传完成，`checksums.txt` 校验通过
+- [ ] Linux、Windows 产物补齐后加入同一版本目录
 - [ ] （可选）`latest.json` 签名完成，公钥指纹写入脚本
 - [ ] `cli.json` 三条 `init` 命令已切换到 CDN 域名
 - [ ] `install-workbuddy.sh` / `.ps1` 已改造并自测
