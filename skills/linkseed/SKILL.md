@@ -1,0 +1,73 @@
+---
+name: linkseed
+description: 通过 linkseed CLI 访问 LinkSeed 学习平台，查询登录账号自己或（管理员）指定学生的学习数据，并生成个人学习成长报告或班级学情诊断报告。触发词：linkseed、学情、学习数据、成长报告、班级诊断、讲评提纲、作答判决、知识点、手写轨迹、五维信号。
+version: 1.1.0
+author: Linkseed Academy
+---
+
+# LinkSeed 连接器（CLI）
+
+本连接器把 `linkseed` CLI 接入 WorkBuddy，让老师用自然语言查询自己或学生的学习数据，并驱动下面两个报告技能产出可视化报告：
+
+- **个人成长报告**：`linkseed-student-growth-report`
+- **班级学情诊断报告**：`linkseed-class-diagnosis-report`
+
+## 路径约定
+
+- `<skill_root>` = 本 `SKILL.md` 所在目录（`skills/linkseed/`）。
+- 完整 CLI 命令与字段语义见 @references/upstream-readme.md（`linkseed` CLI 的上游 README），需要精确语义时加载它。
+
+## CLI 版本与安装
+
+- 目标版本 **LinkSeed CLI v0.1.1**（已发布，含 `classrooms` / `users` 命令组）。
+- 官方安装：`curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh`（`checksums.txt` 已含 v0.1.1 校验和）。
+- 当前 Release 仅提供 **macOS Apple Silicon**（`darwin-arm64`）二进制；Linux / Windows 需等上游补齐发布包。
+
+## 登录与状态
+
+- 登录态检查（幂等、无副作用，可被频繁调用）：
+  ```bash
+  linkseed auth whoami --json
+  ```
+  成功返回 JSON（含 `token_type`、`user_id` 等）且退出码为 `0`。
+- 未登录时，**只提示用户在本机终端自行登录**，绝不在对话里索要或保存密码 / token：
+  ```bash
+  linkseed auth login --base-url https://linkseedapi.lessonian.com --username <用户名>
+  ```
+  密码由 CLI 在终端里单独询问（不回显）。
+- 退出登录：`linkseed auth logout`
+
+## 常用命令速查
+
+| 命令 | 作用 |
+| --- | --- |
+| `linkseed auth whoami --json` | 查看当前登录用户（不打印凭证） |
+| `linkseed activities list` | 列出学习活动，可按 `--status` / `--query` / `--limit` 筛选；管理员用 `--user-id <编号>` 看他人 |
+| `linkseed activities show <编号>` | 查看活动状态、点评、消息统计（`--messages` 看对话，`--json` 看笔迹坐标） |
+| `linkseed activities export <编号>` | 把一门课导出为完整 Markdown |
+| `linkseed activities evaluation generate <编号>` | 生成 / 重新生成课程点评 |
+| `linkseed classrooms list` | 列出当前账号可见班级（管理员可看全部） |
+| `linkseed classrooms show <班级编号>` | 查看班级详情与成员学习统计（管理员，可用来查学生编号） |
+| `linkseed users lookup <用户名>` | 按用户名查应用用户编号（管理员）⚠️ 当前服务端 404，见下 |
+
+- **始终优先 `--user-id` 数字编号**。CLI v0.1.1 的上游缺陷：`activities list --username <用户名>` 的过滤被服务端忽略，会返回**所有用户**的活动；`users lookup` 端点返回 404。报告脚本已加防御，遇到这些情况会明确报错并拒绝出报告，不会静默混入其他学生数据。
+- 不知道学生编号时，用 `linkseed classrooms show <班级编号> --json` 取成员 ID。
+- 不带任何用户过滤时，管理员账号也会拿到所有人的活动；脚本会自动补上当前登录账号的 `--user-id`。
+- 除 `activities export` 外，以上命令均可加 `--json`。
+
+## 数据访问边界
+
+- 普通账号只能访问**自己的**数据；管理员（`can_view_any_user`）才能查看指定学生或班级。
+- 老师查看“自己或学生的学习数据”时，严格遵守登录账号的权限，不越权、不猜测结果。
+
+## 产出报告
+
+当用户要的是可视化报告而非原始数据时，调用对应技能：
+
+- 个人报告 → 按 `linkseed-student-growth-report` 的 SKILL.md 执行
+- 班级报告 → 按 `linkseed-class-diagnosis-report` 的 SKILL.md 执行
+
+## 失败处理
+
+- 未登录 → 提示用户终端登录后重试，不要索要密码。
+- 退出码非 `0` → 读出错误行（如 `{"status": 401, "detail": "..."}`）判断原因：`401` 凭证失效、`404` 活动/用户不存在、`403/409/422` 权限或内容问题。

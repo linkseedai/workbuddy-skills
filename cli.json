@@ -1,0 +1,23 @@
+{
+  "init": {
+    "darwin": "curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh",
+    "linux": "curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh",
+    "win32": "powershell -NoProfile -Command \"irm https://raw.githubusercontent.com/linkseedai/cli/main/install.ps1 | iex\""
+  },
+  "auth": {
+    "darwin": "linkseed auth login --base-url https://linkseedapi.lessonian.com",
+    "linux": "linkseed auth login --base-url https://linkseedapi.lessonian.com",
+    "win32": "linkseed auth login --base-url https://linkseedapi.lessonian.com"
+  },
+  "unAuth": {
+    "darwin": "linkseed auth logout",
+    "linux": "linkseed auth logout",
+    "win32": "linkseed auth logout"
+  },
+  "status": {
+    "darwin": "linkseed auth whoami --json",
+    "linux": "linkseed auth whoami --json",
+    "win32": "linkseed auth whoami --json"
+  },
+  "statusMatch": "token_type"
+}

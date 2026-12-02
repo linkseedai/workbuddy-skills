@@ -1,0 +1,7 @@
+.DS_Store
+**/__pycache__/
+*.pyc
+*.pyo
+.Python
+# `zip` leaves zi* temp files behind when an archive write is interrupted.
+dist/zi*
