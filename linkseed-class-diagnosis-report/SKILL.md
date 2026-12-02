@@ -5,7 +5,7 @@ display_name_en: LinkSeed Class Diagnosis Report
 description: 通过 linkseed CLI 批量拉取班级成员的学习活动、作答判决硬统计、知识点、手写过程轨迹与五维信号，生成 V2 教师向班级学情诊断与讲评报告（含统一口径 KPI、进度×掌握双维矩阵、知识点分布、匿名手写错例/范例对比、多模态效能关联、全班五维分布、3+1 动态分层与分层巩固练习建议，输出宽屏 HTML、2× 高清 PNG 与 Markdown 讲评提纲）。触发词：班级学情、班级诊断、讲评提纲、班级报告、分层名单、脱敏报告。
 description_zh: 通过 linkseed CLI 生成 V2 班级学情诊断报告（双维掌握矩阵、知识点分布、多模态关联、3+1 分层、匿名手写对比与 10 分钟讲评提纲）。
 description_en: Aggregate a class via linkseed CLI into a V2 diagnostic report with mastery matrix, multimodal correlation, 3+1 support tiers, handwriting contrast, and debrief plan.
-version: 2.1.0
+version: 2.2.0
 author: Linkseed Academy
 examples_zh:
   - "用 linkseed CLI 给班级 1（数学思维课体验班，排除用户 1 和 4）生成 V2 脱敏版班级学情诊断报告和讲评提纲。"
@@ -36,7 +36,7 @@ examples_en:
    linkseed auth login --base-url https://linkseedapi.lessonian.com --username <用户名>
    ```
 3. Python 3 可用（`python3`）；渲染 PNG 优先使用本机 Chrome / Chromium。
-4. CLI 版本：**LinkSeed CLI v0.1.1 已发布**，`classrooms list/show` 可用（方式 A 推荐）。但按 **username 名单**（方式 C）目前受上游缺陷影响，推荐用 `--classroom-id` 或 `--user-ids`。
+4. CLI 版本：**LinkSeed CLI v0.1.1 已发布**，`classrooms list/show` 可用（方式 A 推荐）。按 **username 名单**（方式 C）在服务端 2026-12-02 更新后已恢复可用；也可继续用 `--classroom-id` 或 `--user-ids`。
 
 ## 核心原则
 
@@ -73,9 +73,9 @@ linkseed auth whoami --json
     --anonymize \
     --out ./out/class_v2_bundle.json
   ```
-- **方式 C（手动 username 名单；管理员；⚠️ 当前部署暂不可用）**：
+- **方式 C（手动 username 名单；管理员）**：
 
-  > 服务端 `/users/lookup` 返回 404，且 `activities list --username` 的过滤被忽略。脚本会**明确报错并拒绝生成报告**，避免混入其他学生数据。请改用方式 A / B；待上游修复后自动恢复。
+  > 脚本会用 `users lookup` 把用户名解析成编号后再拉数据；若解析失败会明确报错。活动列表混入其他 `user_id` 时会拒绝生成报告，避免串数据。
 
   ```bash
   python3 <skill_root>/scripts/fetch_class_data.py \

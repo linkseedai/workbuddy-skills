@@ -5,7 +5,7 @@ display_name_en: LinkSeed Student Growth Report
 description: 通过 linkseed CLI 拉取单个学生的学习活动、作答判决硬统计、知识点、手写过程轨迹与课程点评，支持自动补齐缺失点评与五维信号，生成 V2 家长向数学学习成长报告（含知识点四态地图、双层五维雷达图、前后期进步对比、三步解题过程还原与双轨可执行任务单，输出 HTML、2× 高清长图 PNG 与微信转发文案）。触发词：学习成长报告、个人报告、家长报告、成长长图、微信转发文案、学生报告。
 description_zh: 通过 linkseed CLI 生成 V2 个人数学成长报告（知识点地图、双层五维雷达、进步对比、三步解题过程与可执行任务单）。
 description_en: Pull one student's learning data via linkseed CLI and render a V2 evidence-based parent math growth report.
-version: 2.1.0
+version: 2.2.0
 author: Linkseed Academy
 examples_zh:
   - "帮我用 linkseed CLI 生成学生 9 最近的数学学习成长报告，输出 V2 高清长图和微信转发文案。"
@@ -36,7 +36,7 @@ examples_en:
    linkseed auth login --base-url https://linkseedapi.lessonian.com --username <用户名>
    ```
 3. Python 3 可用（`python3`）；渲染 PNG 优先使用本机 Chrome / Chromium。
-4. CLI 版本：**LinkSeed CLI v0.1.1 已发布**（含 `classrooms` / `users` 命令组），官方 `install.sh` 可直接安装。但按 **username** 指定学生目前受上游缺陷影响（见「按用户名」小节），**推荐始终用 `--user-id` 数字编号**；编号可用 `linkseed classrooms show <班级ID> --json` 查到。
+4. CLI 版本：**LinkSeed CLI v0.1.1 已发布**（含 `classrooms` / `users` 命令组），官方 `install.sh` 可直接安装。按 ID 或按 **username** 指定学生均可用（服务端 2026-12-02 更新后 username 已恢复）。编号可用 `linkseed classrooms show <班级ID> --json` 查到。
 
 ## 核心原则
 
@@ -66,10 +66,8 @@ python3 <skill_root>/scripts/fetch_student_data.py \
 
 按 **用户名**（管理员；与 `--user-id` 互斥）：
 
-> ⚠️ **当前部署暂不可用（CLI v0.1.1 已知上游缺陷）**：服务端 `/users/lookup` 返回 404，且 `activities list --username` 的过滤被忽略（会返回全部用户的活动）。脚本遇到这种情况会**明确报错并拒绝生成报告**，以免把其他学生的数据混进一个人的报告。请改用 `--user-id`；待上游修复后此路径自动恢复。
-
 ```bash
-# 仅在上游 /users/lookup 已启用后可用
+# 可选：先确认用户名解析出的编号
 linkseed users lookup <用户名> --json
 
 python3 <skill_root>/scripts/fetch_student_data.py \
@@ -77,10 +75,12 @@ python3 <skill_root>/scripts/fetch_student_data.py \
   --out ./out/student_<用户名>_bundle.json
 ```
 
+> 脚本会先用 `users lookup` 把用户名解析成编号，再按 `--user-id` 拉数据；若解析失败会明确报错。活动列表混入其他 `user_id` 时会拒绝生成报告，防止串数据。
+
 不传 `--user-id` / `--username` 时，脚本会**显式锁定当前登录用户的编号**拉数据（不再依赖服务端默认行为，避免管理员账号串到全班数据）。
 
 常用参数：
-- `--user-id` 与 `--username` **只能二选一**；当前部署请优先 `--user-id`（精确可靠）；
+- `--user-id` 与 `--username` **只能二选一**；两者均可，`--user-id` 更直接，`--username` 需管理员权限；
 - `--from 2026-10-01` / `--to 2026-11-23` / `--query <关键词>`：筛选范围；
 - `--split-date 2026-11-10`：显式指定前期 vs 近期的分界日期（不传则自动按日期中点分期，单期自动降级）；
 - `--fill-missing`：自动为“已完结但尚无点评”的活动调用 `linkseed activities evaluation generate <id>`；

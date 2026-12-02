@@ -7,7 +7,7 @@
   "description_en": "Connect LinkSeed so teachers can query their own or their students' learning data (activities, answer judgments, knowledge points, handwriting traces, five-dimension signals) and generate student growth or class diagnosis reports.",
   "source": "linkseed",
   "type": "cli",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "examples_zh": [
     "用 linkseed 生成学生 8 近一个月的数学学习成长报告",
     "给班级 1（排除用户 1 和 4）生成脱敏版班级学情诊断报告和讲评提纲",

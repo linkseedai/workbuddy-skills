@@ -1,7 +1,7 @@
 ---
 name: linkseed
 description: 通过 linkseed CLI 访问 LinkSeed 学习平台，查询登录账号自己或（管理员）指定学生的学习数据，并生成个人学习成长报告或班级学情诊断报告。触发词：linkseed、学情、学习数据、成长报告、班级诊断、讲评提纲、作答判决、知识点、手写轨迹、五维信号。
-version: 1.1.0
+version: 1.2.0
 author: Linkseed Academy
 ---
 
@@ -48,11 +48,12 @@ author: Linkseed Academy
 | `linkseed activities evaluation generate <编号>` | 生成 / 重新生成课程点评 |
 | `linkseed classrooms list` | 列出当前账号可见班级（管理员可看全部） |
 | `linkseed classrooms show <班级编号>` | 查看班级详情与成员学习统计（管理员，可用来查学生编号） |
-| `linkseed users lookup <用户名>` | 按用户名查应用用户编号（管理员）⚠️ 当前服务端 404，见下 |
+| `linkseed users lookup <用户名>` | 按用户名查应用用户编号（管理员） |
 
-- **始终优先 `--user-id` 数字编号**。CLI v0.1.1 的上游缺陷：`activities list --username <用户名>` 的过滤被服务端忽略，会返回**所有用户**的活动；`users lookup` 端点返回 404。报告脚本已加防御，遇到这些情况会明确报错并拒绝出报告，不会静默混入其他学生数据。
-- 不知道学生编号时，用 `linkseed classrooms show <班级编号> --json` 取成员 ID。
-- 不带任何用户过滤时，管理员账号也会拿到所有人的活动；脚本会自动补上当前登录账号的 `--user-id`。
+- **按 ID 或按 username 均可**（服务端更新后 username 已恢复）：`activities list --user-id <编号>` 与 `activities list --username <用户名>` 都能正确过滤；报告脚本优先用 `users lookup` 解析编号，再按 ID 拉数据。
+- 不知道学生编号时，用 `linkseed classrooms show <班级编号> --json` 取成员 ID，或用 `linkseed users lookup <用户名> --json` 按用户名查。
+- 不带任何用户过滤时，管理员账号在服务端会拿到所有人的活动（服务端设计行为）；报告脚本会自动补上目标用户的 `--user-id`。直接用 CLI 查询时请自行带 `--user-id` / `--username`。
+- 报告脚本仍保留 `user_id` 一致性防御：若活动列表混入其他用户的数据会拒绝生成报告，防止上游回归时串数据。
 - 除 `activities export` 外，以上命令均可加 `--json`。
 
 ## 数据访问边界

@@ -29,18 +29,19 @@ workbuddy-skills/
   dist/
 ```
 
-当前报告技能版本 `2.1.1`（对齐 **LinkSeed CLI v0.1.1**）：`classrooms` 命令组与按 ID 拉取已可用；username 模式因上游缺陷暂不可用（见下）。请优先用数字编号 `--user-id` / `--user-ids`，编号可用 `linkseed classrooms show <班级ID> --json` 查到。
+当前报告技能版本 `2.2.0`（对齐 **LinkSeed CLI v0.1.1**）：`classrooms` / `users` 命令组、按 ID 与按 username 指定学生均可用。编号可用 `linkseed classrooms show <班级ID> --json` 查到。
 
 ## CLI 版本与已知限制（v0.1.1）
 
 - **已发布可用**：LinkSeed CLI v0.1.1 已上线，`checksums.txt` 已包含 v0.1.1 校验和，官方 `install.sh` 可正常安装（连接器 `cli.json` 的 `init` 会自动执行）。
 - **平台**：当前 Release 仅提供 **macOS Apple Silicon**（`linkseed-0.1.1-darwin-arm64.tar.gz`）。`cli.json` 中 Linux / Windows 的安装命令需等上游补齐对应发布资产后才能用。
-- **上游缺陷（数据安全）**：
-  - `linkseed users lookup <用户名>` 在服务端返回 404（`/users/lookup` 未挂载）。
-  - `linkseed activities list --username <用户名>` 的过滤被忽略，会返回所有用户的活动；不带任何用户过滤时，管理员账号同样会拿到全班数据。
-  - 因此 `--username` / `--usernames` 模式**暂不可用**。两个 `fetch_*.py` 已做防御：解析失败会明确报错；若活动列表混入其他 `user_id`，会**拒绝生成报告**，避免把别的学生数据混进结果。
-  - 待上游修复后 username 模式会自动恢复（脚本仍优先走 `users lookup`）。
-- **推荐用法**：个人报告 `--user-id <编号>`；班级报告 `--classroom-id` 或 `--user-ids`。
+- **username 已恢复可用**（2026-12-02 服务端更新后复测通过）：
+  - `linkseed users lookup <用户名>` 已正常返回用户编号。
+  - `linkseed activities list --username <用户名>` 已正确按用户过滤；不存在的用户名返回空列表。
+  - 个人报告 `--username`、班级报告 `--usernames` 均可正常使用（脚本优先走 `users lookup` 解析出编号，再按 `--user-id` 拉数据）。
+- **保留的数据安全防御**：两个 `fetch_*.py` 仍会校验活动列表的 `user_id` 一致性——若混入其他 `user_id`，会**拒绝生成报告**，防止上游回归时把别的学生数据混进结果。
+- **注意**：不带任何用户过滤时，管理员账号在服务端仍会返回所有用户的活动（服务端设计行为）。报告脚本已显式注入登录账号或目标学生的 `--user-id`，不受影响；直接用 CLI 查数据时请自行带上 `--user-id` / `--username`。
+- **推荐用法**：个人报告 `--user-id <编号>` 或 `--username <用户名>`；班级报告 `--classroom-id`、`--user-ids` 或 `--usernames`。
 
 ## 发布连接器到技能市场
 
