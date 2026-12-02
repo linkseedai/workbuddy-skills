@@ -43,7 +43,7 @@
 2. **版本不可变**：`/versions/vX.Y.Z/` 一旦发布永不覆盖，缓存可以永久化。
 3. **清单可变**：只有 `latest.json` 允许改，用于发布、回滚、灰度。
 4. **多源回退**：主源 → 备源 → 兜底源，按顺序自动切换。
-5. **双重校验**：sha256 保证完整性，minisign 保证来源可信。
+5. **完整性校验**：sha256 保证产物完整。minisign 签名尚未启用。
 6. **失败可读**：任何错误都要告诉用户“哪个源、哪个文件、下一步做什么”，不要只抛 curl 退出码。
 
 ---
@@ -105,9 +105,9 @@ linkseedcdn.lessonian.com        CNAME → CDN 加速域名
 ├── install.sh                      引导脚本（macOS / Linux）
 ├── install.ps1                     引导脚本（Windows）
 ├── latest.json                     当前稳定版清单
-├── latest.json.minisig             清单签名
+├── latest.json.minisig             清单签名（未启用）
 ├── keys/
-│   └── linkseed.pub                minisign 公钥
+│   └── linkseed.pub                minisign 公钥（未启用）
 └── versions/
     └── v0.1.1/
         ├── darwin-arm64.json       单平台清单（供脚本解析）
@@ -124,6 +124,19 @@ linkseedcdn.lessonian.com        CNAME → CDN 加速域名
 ```
 
 把清单拆成「单平台 / 技能包」两个独立小文件，是为了让安装脚本用 `sed` 就能解析，**不必依赖 jq 或 python3**（老师机器上不一定有）。
+
+`v0.1.1` 实际只发布 `darwin-arm64`，版本目录含 5 个文件：
+
+```
+v0.1.1/
+├── darwin-arm64.json
+├── skills.json
+├── checksums.txt
+├── linkseed-0.1.1-darwin-arm64.tar.gz
+└── skills.tar.gz
+```
+
+其余平台清单在对应产物就绪后加入同一版本目录。不要上传指向空文件的清单，安装器会返回 404。
 
 ---
 
@@ -149,14 +162,22 @@ linkseed-<version>-<os>-<arch>.tar.gz
 f5cf2958...  linkseed-0.1.1-darwin-arm64.tar.gz
 ```
 
-再对 `latest.json` 做 minisign 分离签名：
+安装器只校验 sha256。签名属预留能力，当前未实现：
+
+| 项 | 状态 |
+| --- | --- |
+| 清单签名 `latest.json.minisig` | 未生成 |
+| 公钥上传 `/keys/linkseed.pub` | 未上传 |
+| 安装器验签 | 无此逻辑 |
+
+启用时执行：
 
 ```bash
 minisign -Sm latest.json -s ~/.minisign/linkseed.key
 # 产出 latest.json.minisig
 ```
 
-公钥指纹**硬编码进安装脚本**。这样即使 CDN 被劫持换了清单，签名也对不上。
+公钥指纹要**硬编码进安装脚本**。这样即使 CDN 被劫持换了清单，签名也对不上。
 
 ### 5.3 平台签名
 
@@ -229,7 +250,7 @@ linkseed-class-diagnosis-report/
 1  解析环境变量与参数
 2  探测平台（uname -s / uname -m）
 3  按顺序尝试源，取 latest.json
-4  校验 latest.json 签名（有 minisign 才做，没有则告警继续）
+4  从 latest.json 读 version 字段，读不到则换下一个源
 5  取单平台清单，下载产物到临时目录
 6  校验 sha256，失败则换下一个源重试
 7  写入 ~/.local/bin/linkseed（先写 .tmp 再 mv，保证原子性）
@@ -320,7 +341,7 @@ linkseed skills list
 | 1. 构建 | macOS runner 出 darwin 双架构，Linux runner 出 linux，Windows runner 出 windows |
 | 2. 签名 | macOS `codesign` + `notarytool`；Windows 可选 `signtool` |
 | 3. 校验 | 解包后执行 `linkseed --version` 冒烟 |
-| 4. 生成 | `checksums.txt`、各平台 json、`latest.json`、`latest.json.minisig` |
+| 4. 生成 | `checksums.txt`、各平台 json、`latest.json` |
 | 5. 上传 | **先** `versions/vX.Y.Z/*`，**后** `latest.json` |
 | 6. 刷新 | 只刷新 `/dist/linkseedai/latest.json`、`install.sh`、`install.ps1`；`versions/*` 不刷 |
 | 7. 回验 | 从公网域名重新下载一遍，比对 sha256 |
@@ -363,8 +384,9 @@ sh install.sh
 - [ ] 缓存规则按第 3.3 节配置，`latest.json` 已单独设短缓存
 - [ ] Range 透传、HTTPS 强制、HTTP/1.1 回退均开启
 - [ ] Referer 防盗链确认**关闭**
-- [ ] `v0.1.1` 四平台产物上传完成，`checksums.txt` 校验通过
-- [ ] `latest.json` 签名完成，公钥指纹写入脚本
+- [ ] `v0.1.1` 的 `darwin-arm64` 产物上传完成，`checksums.txt` 校验通过
+- [ ] 其余平台产物补齐后加入同一版本目录
+- [ ] （可选）`latest.json` 签名完成，公钥指纹写入脚本
 - [ ] `cli.json` 三条 `init` 命令已切换到 CDN 域名
 - [ ] `install-workbuddy.sh` / `.ps1` 已改造并自测
 - [ ] README 安装说明更新
@@ -436,8 +458,9 @@ bash install/publish.sh --dry-run    # 只打印动作
 ```bash
 VERSION=0.1.1
 BASE="https://linkseedcdn.lessonian.com/dist/linkseedai"
-BUCKET="oss://linkseed-dist/dist/linkseedai"
+BUCKET="oss://linkseedoss/dist/linkseedai"
 OUT="dist/versions/v${VERSION}"
+PLATFORMS="darwin-arm64"
 
 # 1. 连接器包与单个技能 ZIP
 bash install/package-skills.sh
@@ -448,7 +471,7 @@ tar -czf "$OUT/skills.tar.gz" -C skills \
   linkseed linkseed-student-growth-report linkseed-class-diagnosis-report
 
 # 3. 平台清单
-for p in darwin-arm64 darwin-amd64 linux-amd64 windows-amd64; do
+for p in $PLATFORMS; do
   case "$p" in
     windows-*) f="linkseed-${VERSION}-${p}.zip" ;;
     *)         f="linkseed-${VERSION}-${p}.tar.gz" ;;
@@ -466,22 +489,24 @@ printf '{"file":"skills.tar.gz","sha256":"%s","size":%s}\n' \
 
 ( cd "$OUT" && shasum -a 256 *.tar.gz *.zip > checksums.txt )
 
-# 5. 版本清单与签名
+# 5. 版本清单
 cat > dist/latest.json <<EOF
 {"schema":1,"channel":"stable","version":"${VERSION}",
  "released_at":"$(date -u +%Y-%m-%dT%H:%M:%SZ)",
  "base_url":"${BASE}/versions/v${VERSION}/"}
 EOF
-minisign -Sm dist/latest.json -s ~/.minisign/linkseed.key
 
 # 6. 上传：先产物，后脚本，最后清单
-ossutil cp -r "$OUT/" "${BUCKET}/versions/v${VERSION}/"
-ossutil cp install/install-workbuddy.sh  "${BUCKET}/install.sh"
-ossutil cp install/install-workbuddy.ps1 "${BUCKET}/install.ps1"
-ossutil cp dist/latest.json "${BUCKET}/latest.json"
-ossutil cp dist/latest.json.minisig "${BUCKET}/latest.json.minisig"
+ossutil cp -r "$OUT/" "${BUCKET}/versions/v${VERSION}/" --region cn-shanghai
+ossutil cp install/install-workbuddy.sh  "${BUCKET}/install.sh"  --region cn-shanghai
+ossutil cp install/install-workbuddy.ps1 "${BUCKET}/install.ps1" --region cn-shanghai
+ossutil cp dist/latest.json "${BUCKET}/latest.json" --region cn-shanghai
+
+# 7. 刷新入口缓存
+for k in latest.json install.sh install.ps1; do
+  aliyun cdn RefreshObjectCaches --ObjectPath "${BASE}/${k}" --ObjectType File
+done
 ```
 
-> 腾讯云把 `ossutil` 换成 `coscli`，刷新换成 `tccli cdn PurgePathCache`，逻辑一致。
-> `stat -f%z` 是 BSD/macOS 写法，Linux CI 上用 `stat -c%s`。
-> 刷新 CDN 时只刷 `latest.json`、`install.sh`、`install.ps1`，`versions/` 不刷。
+> `publish.sh` 在上传后逐个下载比对 sha256，手工命令没有这一步，执行后需自行校验。
+> 签名未启用。`publish.sh` 不生成也不上传 `.minisig` 文件。
