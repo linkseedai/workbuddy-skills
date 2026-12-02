@@ -20,7 +20,7 @@ author: Linkseed Academy
 ## CLI 版本与安装
 
 - 目标版本 **LinkSeed CLI v0.1.1**（已发布，含 `classrooms` / `users` 命令组）。
-- 官方安装：`curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh`（`checksums.txt` 已含 v0.1.1 校验和）。
+- 官方安装：`curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | LINKSEED_NO_SKILLS=1 bash`（国内 CDN，无需代理）。
 - 当前 Release 仅提供 **macOS Apple Silicon**（`darwin-arm64`）二进制；Linux / Windows 需等上游补齐发布包。
 
 ## 登录与状态

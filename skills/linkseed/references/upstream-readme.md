@@ -7,13 +7,13 @@ linkseed 是安装在电脑上的命令行程序，用来登录你的 Linkseed �
 macOS 打开「终端」，执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh
+curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | LINKSEED_NO_SKILLS=1 bash
 ```
 
 Windows 打开 PowerShell，执行：
 
 ```powershell
-irm https://raw.githubusercontent.com/linkseedai/cli/main/install.ps1 | iex
+irm https://linkseedcdn.lessonian.com/dist/linkseedai/install.ps1 | iex
 ```
 
 装好之后，关掉终端再打开一次。输入 `linkseed auth --help` 能看到登录说明，就表示安装成功。

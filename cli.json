@@ -1,8 +1,8 @@
 {
   "init": {
-    "darwin": "curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh",
-    "linux": "curl -fsSL https://raw.githubusercontent.com/linkseedai/cli/main/install.sh | sh",
-    "win32": "powershell -NoProfile -Command \"irm https://raw.githubusercontent.com/linkseedai/cli/main/install.ps1 | iex\""
+    "darwin": "curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | LINKSEED_NO_SKILLS=1 bash",
+    "linux": "curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | LINKSEED_NO_SKILLS=1 bash",
+    "win32": "powershell -NoProfile -Command \"$env:LINKSEED_NO_SKILLS='1'; irm https://linkseedcdn.lessonian.com/dist/linkseedai/install.ps1 | iex\""
   },
   "auth": {
     "darwin": "linkseed auth login --base-url https://linkseedapi.lessonian.com",

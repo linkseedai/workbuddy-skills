@@ -5,3 +5,11 @@
 .Python
 # `zip` leaves zi* temp files behind when an archive write is interrupted.
 dist/zi*
+
+# 发布产物。由 install/publish.sh 生成，上传 OSS 后不进版本控制。
+dist/versions/
+dist/latest.json
+dist/latest.json.minisig
+
+# 构建缓存
+.cache/
