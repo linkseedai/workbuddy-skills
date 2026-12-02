@@ -461,11 +461,12 @@ BASE="https://linkseedcdn.lessonian.com/dist/linkseedai"
 BUCKET="oss://linkseedoss/dist/linkseedai"
 OUT="dist/versions/v${VERSION}"
 PLATFORMS="darwin-arm64"
+CLI_SRC="/Users/zhouzhou/dev/linkseed-api/dist/cli-release"
 
 # 1. 连接器包与单个技能 ZIP
 bash install/package-skills.sh
 
-# 2. 技能包。CLI 包需事先放入 dist/
+# 2. 技能包
 mkdir -p "$OUT"
 tar -czf "$OUT/skills.tar.gz" -C skills \
   linkseed linkseed-student-growth-report linkseed-class-diagnosis-report
@@ -476,7 +477,7 @@ for p in $PLATFORMS; do
     windows-*) f="linkseed-${VERSION}-${p}.zip" ;;
     *)         f="linkseed-${VERSION}-${p}.tar.gz" ;;
   esac
-  cp "dist/$f" "$OUT/$f"
+  cp "${CLI_SRC}/${f}" "$OUT/$f"
   printf '{"file":"%s","sha256":"%s","size":%s}\n' \
     "$f" "$(shasum -a 256 "$OUT/$f" | cut -d' ' -f1)" \
     "$(stat -f%z "$OUT/$f")" > "$OUT/${p}.json"
