@@ -1,16 +1,17 @@
 ---
 name: linkseed
-description: 通过 linkseed CLI 访问 LinkSeed 学习平台，查询登录账号自己或（管理员）指定学生的学习数据，并生成个人学习成长报告或班级学情诊断报告。触发词：linkseed、学情、学习数据、成长报告、班级诊断、讲评提纲、作答判决、知识点、手写轨迹、五维信号。
-version: 1.2.0
+description: 通过 linkseed CLI 访问 LinkSeed 学习平台，查询登录账号自己或（管理员）指定学生的学习数据，并生成个人学习成长报告、班级学情诊断报告或团队学情对比。触发词：linkseed、学情、学习数据、成长报告、班级诊断、讲评提纲、作答判决、知识点、手写轨迹、五维信号。
+version: 1.3.0
 author: Linkseed Academy
 ---
 
 # LinkSeed 连接器（CLI）
 
-本连接器把 `linkseed` CLI 接入 WorkBuddy，让老师用自然语言查询自己或学生的学习数据，并驱动下面两个报告技能产出可视化报告：
+本连接器把 `linkseed` CLI 接入 WorkBuddy，让老师用自然语言查询自己或学生的学习数据，并驱动下面三个报告技能产出可视化报告：
 
 - **个人成长报告**：`linkseed-student-growth-report`
 - **班级学情诊断报告**：`linkseed-class-diagnosis-report`
+- **团队学情对比**：`linkseed-team-learning-report`
 
 ## 路径约定
 
@@ -22,6 +23,8 @@ author: Linkseed Academy
 - 目标版本 **LinkSeed CLI v0.1.1**（已发布，含 `classrooms` / `users` 命令组）。
 - 官方安装：`curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | LINKSEED_NO_SKILLS=1 bash`（国内 CDN，无需代理）。
 - 当前 Release 仅提供 **macOS Apple Silicon**（`darwin-arm64`）二进制；Linux / Windows 需等上游补齐发布包。
+
+个人报告 V3 要求 CLI 支持 `activities show <id> --report-evidence --json`，且服务端返回原始证据。团队学情对比要求 `linkseed learning --help` 中含 snapshot、compare，服务端支持 timeline 接口。功能缺失时说明需要升级 CLI 或后端；按各报告技能的入口执行取数及导出。
 
 ## 登录与状态
 
@@ -67,6 +70,7 @@ author: Linkseed Academy
 
 - 个人报告 → 按 `linkseed-student-growth-report` 的 SKILL.md 执行
 - 班级报告 → 按 `linkseed-class-diagnosis-report` 的 SKILL.md 执行
+- 两个时间窗或快照的团队对比 → 按 `linkseed-team-learning-report` 的 SKILL.md 执行
 
 ## 失败处理
 

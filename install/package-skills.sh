@@ -6,7 +6,7 @@
 #                                 WorkBuddy Open Platform as a Connector.
 #   linkseed-student-growth-report.zip  Standalone skill (SKILL.md at ZIP root).
 #   linkseed-class-diagnosis-report.zip Standalone skill (SKILL.md at ZIP root).
-#   linkseed-teacher-reports-suite.zip  Folder-copy bundle of the two skills.
+#   linkseed-teacher-reports-suite.zip  Folder-copy bundle of the three report skills.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,6 +36,7 @@ unzip -l "$connector_out" | head -20
 SKILLS=(
   "linkseed-student-growth-report"
   "linkseed-class-diagnosis-report"
+  "linkseed-team-learning-report"
 )
 
 for name in "${SKILLS[@]}"; do
@@ -58,6 +59,7 @@ rm -f "$suite_out"
   zip -r -q "$suite_out" \
     linkseed-student-growth-report \
     linkseed-class-diagnosis-report \
+    linkseed-team-learning-report \
     suites/teacher-reports.json \
     -x "${EXCLUDES[@]}"
 )

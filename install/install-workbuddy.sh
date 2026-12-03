@@ -34,6 +34,7 @@ trap 'rm -rf "$TMP"' EXIT
 SKILLS=(
   "linkseed-student-growth-report"
   "linkseed-class-diagnosis-report"
+  "linkseed-team-learning-report"
 )
 CONNECTOR_SKILL_NAME="linkseed"
 
@@ -201,8 +202,12 @@ install_skills() {
 
   local name
   for name in "${SKILLS[@]}" "${CONNECTOR_SKILL_NAME}"; do
-    [ -d "${src_root}/${name}" ] || die "技能包中缺少 ${name}"
-    replace_dir "${src_root}/${name}" "${DEST_DIR}/${name}"
+    local source_dir="${src_root}/${name}"
+    if [ "$name" = "$CONNECTOR_SKILL_NAME" ] && [ -d "${src_root}/skills/${name}" ]; then
+      source_dir="${src_root}/skills/${name}"
+    fi
+    [ -d "$source_dir" ] || die "技能包中缺少 ${name}"
+    replace_dir "$source_dir" "${DEST_DIR}/${name}"
     say "      ✓ ${name}"
   done
 }

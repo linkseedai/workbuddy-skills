@@ -27,7 +27,8 @@ $WantVersion = if ($env:LINKSEED_VERSION) { $env:LINKSEED_VERSION } else { "" }
 
 $Skills = @(
     "linkseed-student-growth-report",
-    "linkseed-class-diagnosis-report"
+    "linkseed-class-diagnosis-report",
+    "linkseed-team-learning-report"
 )
 $ConnectorSkillName = "linkseed"
 

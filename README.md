@@ -1,6 +1,23 @@
 # workbuddy-skills
 
-LinkSeed 教师学情套件。含 1 个连接器和 2 个报告技能。
+LinkSeed 教师学情套件。含 1 个连接器和 3 个报告技能。
+
+## 最新报告技能（2026-12-03）
+
+| 技能 | 版本 | 手动安装包 |
+| --- | --- | --- |
+| 个人成长报告 | 3.0.3 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
+| 团队学情对比 | 1.0.0 | [linkseed-team-learning-report.zip](dist/linkseed-team-learning-report.zip) |
+
+安装包版本和 SHA-256 见 [report-skills.json](dist/report-skills.json)。
+
+下载所需 ZIP，在 WorkBuddy 的技能安装入口导入。每个独立 ZIP 的根目录含 `SKILL.md`；更新后重启 WorkBuddy，并确认所加载技能的版本。也可将仓库中的同名目录复制到 `~/.workbuddy/skills/`，更新原来的同名技能目录。班级诊断技能继续保留。
+
+个人报告需要 Python 3.10 或更高版本，以及本机 Chrome 或 Edge（导出 PDF/PNG）。CLI 须支持 `activities show <id> --report-evidence --json`，目标后端须返回原始证据。团队报告须通过 `linkseed learning --help` 确认 snapshot、compare 命令，并连接支持 timeline 的后端；跨学生读取需管理员权限。仅更新技能包不会更新 CLI 或后端。
+
+个人报告按技能说明重新取数 → 提取并复核观察 → 编译 → 导出。编译后的数据必须为 `student-bundle-v3`。旧 V2 数据仍由兼容入口生成旧版样式；升级技能后不要把旧 bundle 当作本次新数据。评分依据单独保存在附录，主报告输出 PDF、PNG、HTML 和转发文案。
+
+**GitHub 手动安装包和 CDN 是两个发布环节。** 本次仓库更新提供源码及上述 ZIP；下面的一键安装仍读取 CDN 的 `latest.json`。管理员须用新版本号执行发布流程，更新技能归档、安装脚本及清单，用户通过 CDN 才会取得新技能。发布前确认配套 CLI 已具备上述能力；不要覆盖已发布的版本目录。
 
 ## 1. 组件
 
@@ -9,6 +26,7 @@ LinkSeed 教师学情套件。含 1 个连接器和 2 个报告技能。
 | 连接器 | `linkseed` | 登录 LinkSeed，查询学习数据 |
 | 技能 | `linkseed-student-growth-report` | 生成学生成长报告 |
 | 技能 | `linkseed-class-diagnosis-report` | 生成班级诊断报告 |
+| 技能 | `linkseed-team-learning-report` | 对比时间窗或真实快照，生成团队学情分析 |
 
 ## 2. 安装
 
@@ -27,7 +45,7 @@ irm https://linkseedcdn.lessonian.com/dist/linkseedai/install.ps1 | iex
 安装器执行 3 个步骤：
 
 1. 安装 CLI 到 `~/.local/bin`。
-2. 安装 3 个技能到 `~/.workbuddy/skills/`。
+2. 安装 4 个技能到 `~/.workbuddy/skills/`。
 3. 校验每个文件的 sha256。
 
 ## 3. 登录

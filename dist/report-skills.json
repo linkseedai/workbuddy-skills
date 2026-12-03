@@ -1,0 +1,16 @@
+{
+  "skills": [
+    {
+      "name": "linkseed-student-growth-report",
+      "version": "3.0.3",
+      "archive": "linkseed-student-growth-report.zip",
+      "sha256": "6d42b97ab43d35571f3fe5e8dc0cb1e15b70b2d99faeeffc566bd2749e565b63"
+    },
+    {
+      "name": "linkseed-team-learning-report",
+      "version": "1.0.0",
+      "archive": "linkseed-team-learning-report.zip",
+      "sha256": "00c4a5565f9df59d78324d997dcbcfa07162c6ba7883673f5fe509f57c418755"
+    }
+  ]
+}

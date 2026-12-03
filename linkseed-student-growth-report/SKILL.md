@@ -1,118 +1,64 @@
 ---
 name: linkseed-student-growth-report
-display_name: LinkSeed 个人数学学习成长报告
-display_name_en: LinkSeed Student Growth Report
-description: 通过 linkseed CLI 拉取单个学生的学习活动、作答判决硬统计、知识点、手写过程轨迹与课程点评，支持自动补齐缺失点评与五维信号，生成 V2 家长向数学学习成长报告（含知识点四态地图、双层五维雷达图、前后期进步对比、三步解题过程还原与双轨可执行任务单，输出 HTML、2× 高清长图 PNG 与微信转发文案）。触发词：学习成长报告、个人报告、家长报告、成长长图、微信转发文案、学生报告。
-description_zh: 通过 linkseed CLI 生成 V2 个人数学成长报告（知识点地图、双层五维雷达、进步对比、三步解题过程与可执行任务单）。
-description_en: Pull one student's learning data via linkseed CLI and render a V2 evidence-based parent math growth report.
-version: 2.2.0
-author: Linkseed Academy
-examples_zh:
-  - "帮我用 linkseed CLI 生成学生 9 最近的数学学习成长报告，输出 V2 高清长图和微信转发文案。"
-  - "给学生用户名 alice 生成近一个月的学习成长报告（管理员账号）。"
-  - "给学生 8 生成近一个月的学习成长报告，如果发现已完结但没生成点评的课，顺手补齐点评再汇总。"
-examples_en:
-  - "Generate a V2 math growth report for student 9 with a high-res long PNG and WeChat share text."
-  - "Build last-month growth report for username alice (admin)."
-  - "Build last-month growth report for student 8; fill missing course evaluations first."
+description: 通过 LinkSeed CLI 生成个人数学学习报告，基于原始课堂证据计算五维百分制评分，输出家长PDF、长图、HTML、转发文案和独立证据附录。适用于单个学生的阶段学习复盘及报告导出。
+metadata:
+  version: "3.0.3"
 ---
 
-# LinkSeed 个人数学学习成长报告（V2）
+# LinkSeed 个人数学学习报告 V3
 
-用 `linkseed` CLI 把一位学生在某段时间内的真实学习轨迹（课程进度、知识点、`tutor_answer_judgments` 硬统计、典型纠错过程与手写留痕、单课点评与五维信号）整理成一份 **大字人话 + 小字硬据** 的家长向成长报告。
+让家长快速知道孩子会什么、需要补什么、下次怎么练。主图采用紫色紧凑布局：总体表现、知识与能力、本期表现或可比变化、最多三条建议。
 
-## 路径约定（WorkBuddy）
+## 取数
 
-- `<skill_root>` = 本 `SKILL.md` 所在目录的绝对路径（通常是 `~/.workbuddy/skills/linkseed-student-growth-report`）。
-- 所有脚本必须用 `<skill_root>/scripts/...` 调用，不要依赖当前工作目录恰好是 skill 目录。
-- 报告产物写到**当前工作区**下的 `./out/`（或用户指定目录），不要写进 `<skill_root>`。
-- Schema 见 @references/report-schema.md。
-
-## 前置依赖
-
-1. 本机已安装 `linkseed` CLI，且在 `PATH` 中可用（`linkseed -h`）。
-2. 已登录：`linkseed auth whoami --json` 成功。若未登录，**只提示用户在本机终端自行登录**，不要在对话里索要或保存密码 / token：
-   ```bash
-   linkseed auth login --base-url https://linkseedapi.lessonian.com --username <用户名>
-   ```
-3. Python 3 可用（`python3`）；渲染 PNG 优先使用本机 Chrome / Chromium。
-4. CLI 版本：**LinkSeed CLI v0.1.1 已发布**（含 `classrooms` / `users` 命令组），官方 `install.sh` 可直接安装。按 ID 或按 **username** 指定学生均可用（服务端 2026-12-02 更新后 username 已恢复）。编号可用 `linkseed classrooms show <班级ID> --json` 查到。
-
-## 核心原则
-
-1. **证据优先，绝不编造**：顶部 KPI、知识点四态、五维雷达档位与置信度、前后期进步对比均由 `fetch_student_data.py` 确定性计算，严禁虚构考试分数、排名或未观察到的结论。
-2. **全类型家长友好**：大字用生活化语言，30 秒读懂核心结论与家庭行动；原始计分比、课次来源保留在小字角标中；严禁在正文出现 `未按要求作答`、`护栏触发`、`turn_1`、`partial`、`revealed` 或原始 LaTeX（`$...$`、`\times`）。
-3. **精炼去重**：全篇收敛为 7 大模块，不再重复复述同一优点或短板，也不堆砌十几行流水账。
-
-## 执行步骤
-
-### 第 1 步：检查 CLI 登录状态
+先检查 `linkseed auth whoami --json`。未登录时按 CLI 登录说明完成身份认证，不从数据库或配置文件复制凭证。
 
 ```bash
-linkseed auth whoami --json
+python scripts/fetch_student_data.py --user-id 9 --from 2026-10-01 --to 2026-11-25 --out out/evidence.json
 ```
 
-若未登录，按「前置依赖」提示用户在终端登录后重试。
+日期按上海时区实际作答时间筛选，`--to` 的日期包含当天。`--split-date` 可指定比较分界。CLI 未在 PATH 时传 `--cli-cmd "uv run --frozen --project linkseed-api/cli linkseed"`。
 
-### 第 2 步：拉取 V2 学生数据包（确定性算好全部指标）
+服务器须支持 `activities show <id> --report-evidence --json`。缺少该能力就停止并说明需要更新服务器，不用旧汇总数假装原始证据。
 
-按 **用户 ID**（推荐已有编号时）：
+默认只读。`--fill-missing`、`--refresh-missing-signals` 会写课程点评，只在用户要求补齐点评时使用；V3评分不依赖补写旧点评。不自动派课。
+
+## 提取观察与计算分数
+
+阅读 [评分与引用规范](references/scoring-rubric.md)。检查每节已完成练习的原始作答、判决、先前提示和需要时的手写图片，以及已完成微课中的口述或文字解释，编写 `observations.json`。微课只用于表达与说理，不能据此判断独立解题或知识掌握。不能从旧点评或四档等级直接推算百分制。
 
 ```bash
-python3 <skill_root>/scripts/fetch_student_data.py \
-  --user-id <学生ID> \
-  --out ./out/student_<学生ID>_bundle.json
+python scripts/compile_report.py --data out/evidence.json --observations out/observations.json --out out/bundle.json
 ```
 
-按 **用户名**（管理员；与 `--user-id` 互斥）：
+模型只识别行为，程序计算100/50/0及均值。每课每观察点只能有一条；缺证据不计分。表达与说理只评“解释理由、完整回答”，两项等权；允许符合年龄的简短口语，不要求复述整道题。其余四维仍各三个观察点。
+
+每个维度分别要求：本期有效证据来自至少两个不同的已完成活动，且该维度全部观察点有证据。表达可用微课或练习，其余四维只用练习。同一活动中的多次问答或重复提交只算一次；不要求每个观察点各出现两次。未达到门槛只让该维度待观察，仍可生成报告。失败应修正引用或删除无法支持的观察，不修改程序绕过校验。
+
+提取后逐项复核老师提示、真实作答及需要时的全部手写图片，核实后在观察文件写 `"review_status": "reviewed"`。没有复核的文件可以计算预览数据，但不能导出最终报告。复核由执行本技能的助手完成，不需要另设用户审批。
+
+消息编号与实际时间有倒序的历史记录不用于评分和首次作答统计，完成活动次数仍保留。不能修补数据库时间来凑齐评分。老师称赞“已验算”而草稿没有对应算式时，以真实草稿为准。局部图片不能证明完整草稿已验算。
+
+后端源码环境另提供 `scripts/annotate_student_report.py --data <证据文件> --out-dir <目录>`，使用已注册的模型抽取观察、保存逐课缓存，不写数据库。独立ZIP环境由当前助手按同一规范提取，不要求安装后端依赖。
+
+已有复核后的练习观察时，可用 `--microcourses-only` 单独生成微课补充文件，再复核并合并其中expression两项；不要覆盖原来的练习观察。
+
+## 写家长报告并导出
+
+按 [报告字段规范](references/report-schema.md) 编写 `report.json`，每项判断和建议引用真实证据。写具体行为，不写思维类型、潜能、内化、迁移期或无依据的进步；不将作答要点称为完整题目。
+
+“待观察”只代表尚未满足给分条件。有口述证据时仍要写出孩子实际说清了什么，再说明缺少的观察，不能笼统写成“没有表达记录”。
 
 ```bash
-# 可选：先确认用户名解析出的编号
-linkseed users lookup <用户名> --json
-
-python3 <skill_root>/scripts/fetch_student_data.py \
-  --username <用户名> \
-  --out ./out/student_<用户名>_bundle.json
+python scripts/render_report.py --data out/bundle.json --report out/report.json --out-dir out
 ```
 
-> 脚本会先用 `users lookup` 把用户名解析成编号，再按 `--user-id` 拉数据；若解析失败会明确报错。活动列表混入其他 `user_id` 时会拒绝生成报告，防止串数据。
+默认输出V3 PDF、HTML、2×PNG、微信转发文案和证据附录HTML。PDF直接从同一份HTML打印，保留中文文本和矢量图表，使用A4纸张；常规报告一页，增加模块后按版面自动分页。导出需要本机Chrome或Edge，与PNG共用浏览器环境，不额外安装PDF Python库。
 
-不传 `--user-id` / `--username` 时，脚本会**显式锁定当前登录用户的编号**拉数据（不再依赖服务端默认行为，避免管理员账号串到全班数据）。
+只需PDF时加 `--no-png`；只需HTML和PNG时加 `--no-pdf`；只需HTML及文案时两个选项都加。数字和图表只能来自已编译数据，渲染前会复算。任一未跳过的导出失败都返回非零；旧PDF不会被当成本次成功结果。
 
-常用参数：
-- `--user-id` 与 `--username` **只能二选一**；两者均可，`--user-id` 更直接，`--username` 需管理员权限；
-- `--from 2026-10-01` / `--to 2026-11-23` / `--query <关键词>`：筛选范围；
-- `--split-date 2026-11-10`：显式指定前期 vs 近期的分界日期（不传则自动按日期中点分期，单期自动降级）；
-- `--fill-missing`：自动为“已完结但尚无点评”的活动调用 `linkseed activities evaluation generate <id>`；
-- `--refresh-missing-signals`：对历史旧点评中缺少 `dimension_signals` 的课程自动重跑补齐；
-- `--cli-cmd "linkseed"`：默认即可；仅当 `linkseed` 不在 `PATH` 时再改。
+目视检查主图和PDF每页完整、中文清楚、图表未裁切，状态与说明一致；附录保留评分记录和引用，不能把这些明细重新塞回主图。常规主图约1120×1400—1680基准尺寸，正文约550—750字；证据少时缩短，不为凑字数编结论。
 
-### 第 3 步：阅读数据包并编写 `report.json`
+## 历史兼容
 
-通读 `<bundle.json>` 中的 `knowledge_mastery`、`radar_profile`、`growth_comparison`、`process_highlights`、`action_candidates` 与各课 `evaluation_summary`，按 @references/report-schema.md 编写 `./out/student_<学生ID>_report.json`：
-
-- `executive_summary`：2 句话写清“最大优势 + 近期变化 + 下步首要动作”；
-- `topic_plain_intro`：1 句 ≤45 字大白话科普本阶段数学内容；
-- `process_stories`：基于 `bundle["process_highlights"]` 润色 1–2 个三步过程故事（`① 最初卡点 → ② 老师点拨 → ③ 自己改对`），保留真实 `pen_image_url`（无图填 `null`）；
-- `child_tasks`：基于 `bundle["action_candidates"]` 润色 2–3 张具体任务卡（含耗时与过关标准）；
-- `parent_scripts`：只写 **2 条** 零门槛陪练动作，每条必须配可直接照念的 `quote` 一句话问法。
-
-### 第 4 步：渲染 V2 HTML、2× 高清 PNG 与微信文案
-
-```bash
-python3 <skill_root>/scripts/render_report.py \
-  --data ./out/student_<学生ID>_bundle.json \
-  --report ./out/student_<学生ID>_report.json \
-  --out-dir ./out
-```
-
-输出文件：
-- `<学生称呼>-学习成长报告.html`
-- `<学生称呼>-学习成长报告.png`（Chrome 优先，自动精确测量全高，2× 视网膜清晰度）
-- `<学生称呼>-学习成长报告-微信转发文案.txt`
-
-渲染完成后务必目视检查 PNG，确认全高无裁切、无文字重叠、无工程黑话。
-
-### 第 5 步（可选演示闭环）：按任务卡一键派课
-
-家长或老师确认 `child_tasks` 后，可直接调用 `linkseed course relearn <课程编号> --json` 或 `linkseed course create --learning-plan-id <学案编号> --course-mode tutoring --json` 形成“诊断 → 报告 → 派课”闭环。
+V2输入仍走历史渲染器；需要旧采集流程时显式加 `--legacy-v2`。旧字段见 [V2字段规范](references/report-schema-v2.md)。V2档位不转成V3分数，历史文件不覆盖。

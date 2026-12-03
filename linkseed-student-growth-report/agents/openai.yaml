@@ -1,0 +1,3 @@
+interface:
+  display_name: "LinkSeed 个人数学学习成长报告"
+  short_description: "用原始课堂证据生成百分制评分、家长PDF、报告长图和评分附录"

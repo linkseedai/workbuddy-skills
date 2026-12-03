@@ -2,22 +2,24 @@
   "name": "LinkSeed 教师学情",
   "name_zh": "LinkSeed 教师学情",
   "name_en": "LinkSeed Teacher Insights",
-  "description": "连接 LinkSeed 学习平台，让老师用自然语言查看自己或学生的学习数据（学习活动、作答判决、知识点、手写轨迹、五维信号），并生成个人成长报告或班级学情诊断报告。",
-  "description_zh": "连接 LinkSeed 学习平台，让老师用自然语言查看自己或学生的学习数据（学习活动、作答判决、知识点、手写轨迹、五维信号），并生成个人成长报告或班级学情诊断报告。",
-  "description_en": "Connect LinkSeed so teachers can query their own or their students' learning data (activities, answer judgments, knowledge points, handwriting traces, five-dimension signals) and generate student growth or class diagnosis reports.",
+  "description": "连接 LinkSeed 学习平台，让老师用自然语言查看自己或学生的学习数据（学习活动、作答判决、知识点、手写轨迹、五维信号），并生成个人成长报告、班级学情诊断报告或团队学情对比。",
+  "description_zh": "连接 LinkSeed 学习平台，让老师用自然语言查看自己或学生的学习数据（学习活动、作答判决、知识点、手写轨迹、五维信号），并生成个人成长报告、班级学情诊断报告或团队学情对比。",
+  "description_en": "Connect LinkSeed so teachers can query their own or their students' learning data (activities, answer judgments, knowledge points, handwriting traces, five-dimension signals) and generate student growth, class diagnosis, or team learning comparison reports.",
   "source": "linkseed",
   "type": "cli",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "examples_zh": [
     "用 linkseed 生成学生 8 近一个月的数学学习成长报告",
     "给班级 1（排除用户 1 和 4）生成脱敏版班级学情诊断报告和讲评提纲",
     "列出当前账号可见的班级及成员学习统计",
-    "查看当前登录账号的学习活动列表"
+    "查看当前登录账号的学习活动列表",
+    "对比同一班级两个时间窗的学习活动、卡点和异常，生成团队同步报告"
   ],
   "examples_en": [
     "Generate a math growth report for student 8 over the last month",
     "Produce an anonymized class diagnosis report for class 1 excluding users 1 and 4",
     "List the classrooms visible to my account with member learning stats",
-    "List the learning activities of the signed-in account"
+    "List the learning activities of the signed-in account",
+    "Compare two learning windows for the same classroom and produce a team report"
   ]
 }

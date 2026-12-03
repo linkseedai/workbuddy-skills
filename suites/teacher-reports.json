@@ -1,10 +1,11 @@
 {
   "id": "teacher-reports",
   "name": "LinkSeed 教师学情套件",
-  "description": "WorkBuddy 首期：个人成长报告 + 班级学情诊断",
+  "description": "个人成长报告 V3、班级学情诊断与团队学情对比",
   "skills": [
     "linkseed-student-growth-report",
-    "linkseed-class-diagnosis-report"
+    "linkseed-class-diagnosis-report",
+    "linkseed-team-learning-report"
   ],
   "requires_cli": true,
   "workbuddy_skills_dir": "~/.workbuddy/skills"
