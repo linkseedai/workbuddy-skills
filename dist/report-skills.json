@@ -2,9 +2,9 @@
   "skills": [
     {
       "name": "linkseed-student-growth-report",
-      "version": "3.0.3",
+      "version": "3.0.4",
       "archive": "linkseed-student-growth-report.zip",
-      "sha256": "6d42b97ab43d35571f3fe5e8dc0cb1e15b70b2d99faeeffc566bd2749e565b63"
+      "sha256": "04504b976d812a1722a9ed8f037e880dab1808a476832c9462e2dfa3896da797"
     },
     {
       "name": "linkseed-team-learning-report",

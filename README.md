@@ -4,9 +4,11 @@ LinkSeed 教师学情套件。含 1 个连接器和 3 个报告技能。
 
 ## 最新报告技能（2026-12-03）
 
+报告标题、文件名、正文和附录不展示 V1/V2/V3 等技术版本号；文件以学生和统计期间命名。下表仅供安装及维护时核对技能发布版本。
+
 | 技能 | 版本 | 手动安装包 |
 | --- | --- | --- |
-| 个人成长报告 | 3.0.3 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
+| 个人成长报告 | 3.0.4 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
 | 团队学情对比 | 1.0.0 | [linkseed-team-learning-report.zip](dist/linkseed-team-learning-report.zip) |
 
 安装包版本和 SHA-256 见 [report-skills.json](dist/report-skills.json)。

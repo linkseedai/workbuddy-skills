@@ -17,6 +17,7 @@ import argparse
 import html
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -699,7 +700,7 @@ def build_html(bundle: dict[str, Any], report: dict[str, Any]) -> str:
     j_totals = radar.get("judgment_totals") if isinstance(radar.get("judgment_totals"), dict) else {}
 
     student_label = report.get("student_label") or f"学生 {bundle.get('user_id', '')}"
-    report_title = report.get("report_title") or "数学学习成长报告"
+    report_title = without_display_version(report.get("report_title") or "数学学习成长报告")
     topic_subtitle = report.get("topic_subtitle") or "数学思维专题学习"
     period_label = report.get("period_label") or ""
     stage_label = report.get("stage_label") or ""
@@ -1341,7 +1342,7 @@ def build_html(bundle: dict[str, Any], report: dict[str, Any]) -> str:
 <body>
 <div class="canvas" id="report-root">
   <header class="hero">
-    <div class="hero-badge">学习成长报告 V2 · LinkSeed</div>
+    <div class="hero-badge">学习成长报告 · LinkSeed</div>
     <h1>{esc(report_title)}</h1>
     <div class="hero-sub">{esc(topic_subtitle)}</div>
     <div class="hero-meta">
@@ -1468,9 +1469,23 @@ def safe_filename(name: str) -> str:
     return cleaned or "student-report"
 
 
+def without_display_version(text: str) -> str:
+    """Hide technical version labels in reader-facing prose, leaving source data intact."""
+    return re.sub(r"(?<![A-Za-z0-9])[vV][123](?:\.\d+)*(?![A-Za-z0-9])", "", text).strip()
+
+
+def report_filename(label: str, bundle: dict, report: dict) -> str:
+    """Name reader-facing files by student and reporting period."""
+    filters = bundle.get("filters") or {}
+    bounds = [filters.get("from") or filters.get("updated_from"), filters.get("to") or filters.get("updated_to")]
+    dates = [str(value)[:10] for value in bounds if value]
+    period = "至".join(dict.fromkeys(dates)) or str(report.get("report_date") or "本期")
+    return safe_filename(f"{label}-数学学习成长报告-{period}")
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Render LinkSeed V2 student growth report.")
-    parser.add_argument("--data", required=True, help="V2 bundle JSON from fetch_student_data.py.")
+    parser = argparse.ArgumentParser(description="Render LinkSeed student growth report.")
+    parser.add_argument("--data", required=True, help="Bundle JSON from fetch_student_data.py.")
     parser.add_argument("--report", required=True, help="Structured report JSON.")
     parser.add_argument("--out-dir", required=True, help="Output directory.")
     parser.add_argument("--no-png", action="store_true", help="Skip PNG screenshot rendering.")
@@ -1482,7 +1497,7 @@ def main() -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     default_label = f"学生{bundle.get('user_id', '')}"
-    stem = safe_filename(f"{report.get('student_label') or default_label}-学习成长报告")
+    stem = report_filename(report.get("student_label") or default_label, bundle, report)
     html_path = out_dir / f"{stem}.html"
     png_path = out_dir / f"{stem}.png"
     share_path = out_dir / f"{stem}-微信转发文案.txt"
@@ -1490,7 +1505,7 @@ def main() -> int:
     html_path.write_text(build_html(bundle, report), encoding="utf-8")
     print(f"HTML written: {html_path}")
 
-    share_text = (report.get("wechat_share_text") or "").strip()
+    share_text = without_display_version(report.get("wechat_share_text") or "")
     if share_text:
         share_path.write_text(share_text + "\n", encoding="utf-8")
         print(f"WeChat copy written: {share_path}")

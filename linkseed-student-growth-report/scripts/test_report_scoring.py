@@ -20,7 +20,8 @@ from report_scoring import (
     score_dimensions,
     validate_observations,
 )
-from render_v3 import main as render_main, validate_report
+from render_v3 import main as render_main, validate_report, build_appendix
+from render_report_v2 import report_filename, without_display_version
 from report_pdf import render_pdf
 
 
@@ -372,6 +373,14 @@ class ScoringTests(unittest.TestCase):
             "suggestions": [{"title": "完成练习", "text": "先独立完成一次练习。"}],
         }
         validate_report(json.loads(json.dumps(compiled)), report)
+        self.assertNotIn(compiled["rubric_version"], build_appendix(compiled))
+        self.assertNotIn("评分版本", build_appendix(compiled))
+        self.assertNotIn("V2", without_display_version("这是孩子的 V2 学习报告"))
+        self.assertEqual(without_display_version("学生AV3成绩"), "学生AV3成绩")
+        self.assertEqual(report_filename("学生9", {"filters": {"from": "2026-11-01", "to": "2026-11-30"}}, {}), "学生9-数学学习成长报告-2026-11-01至2026-11-30")
+        self.assertEqual(report_filename("学生9", {}, {"report_date": "2026-12-03"}), "学生9-数学学习成长报告-2026-12-03")
+        self.assertEqual(report_filename("学生9", {}, {}), "学生9-数学学习成长报告-本期")
+        self.assertEqual(report_filename("学生9", {"filters": {"updated_from": "2026-10-01T00:00:00", "updated_to": "2026-10-31T23:59:59"}}, {}), "学生9-数学学习成长报告-2026-10-01至2026-10-31")
         changed = deepcopy(compiled)
         changed["radar_profile"]["dimensions"][0]["score"] = 85
         with self.assertRaisesRegex(ValueError, "edited"):

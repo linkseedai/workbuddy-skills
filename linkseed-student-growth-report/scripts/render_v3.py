@@ -15,7 +15,7 @@ from report_scoring import (
     compile_bundle,
     fingerprint,
 )
-from render_report_v2 import render_png, safe_filename
+from render_report_v2 import render_png, report_filename, without_display_version
 from report_pdf import render_pdf
 
 COLORS = {
@@ -44,7 +44,7 @@ def validate_report(bundle, report):
     if report.get("schema_version") != "student-report-v3" or report.get(
         "evidence_fingerprint"
     ) != fingerprint(bundle):
-        raise ValueError("Report prose must reference this exact V3 evidence snapshot")
+        raise ValueError("Report prose must reference this exact evidence snapshot")
     if (
         bundle.get("rubric_version") != RUBRIC_VERSION
         or bundle.get("analysis_status") != "compiled"
@@ -259,7 +259,7 @@ def build_html(bundle, report):
 
 def build_appendix(bundle):
     parts = [
-        f"<h1>学生 {bundle['user_id']}：评分与证据附录</h1><p>评分版本：{esc(bundle['rubric_version'])}<br>证据指纹：{bundle['evidence_fingerprint']}</p><p>独立完成100、提示后完成50、依赖答案或最终未完成0。每课每观察点只记一次；先算观察点均值，再等权计算维度分数。表达与说理只评解释理由和完整回答，两项各占50%；其余四维各三个观察点。每个维度须有至少两个已完成活动的有效证据，且全部观察点有记录才给分；表达可使用微课或练习，其余四维只使用练习。同一活动内多次问答仍只算一次。分数反映本期课堂表现，不是考试成绩。</p>"
+        f"<h1>学生 {bundle['user_id']}：评分与证据附录</h1><p>证据指纹：{bundle['evidence_fingerprint']}</p><p>独立完成100、提示后完成50、依赖答案或最终未完成0。每课每观察点只记一次；先算观察点均值，再等权计算维度分数。表达与说理只评解释理由和完整回答，两项各占50%；其余四维各三个观察点。每个维度须有至少两个已完成活动的有效证据，且全部观察点有记录才给分；表达可使用微课或练习，其余四维只使用练习。同一活动内多次问答仍只算一次。分数反映本期课堂表现，不是考试成绩。</p>"
     ]
     for d in bundle["radar_profile"]["dimensions"]:
         parts.append(
@@ -325,12 +325,12 @@ def main():
     html = build_html(bundle, report)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = safe_filename(f"学生 {bundle['user_id']}-数学学习成长报告-V3")
+    stem = report_filename(f"学生 {bundle['user_id']}", bundle, report)
     html_path = out / f"{stem}.html"
     html_path.write_text(html, encoding="utf-8")
     (out / f"{stem}-证据附录.html").write_text(build_appendix(bundle), encoding="utf-8")
     share = f"家长您好，这是孩子本期的数学学习成长报告。{report['headline']}。{report['summary']['text']}\n"
-    (out / f"{stem}-微信转发文案.txt").write_text(share, encoding="utf-8")
+    (out / f"{stem}-微信转发文案.txt").write_text(without_display_version(share) + "\n", encoding="utf-8")
     if not args.no_png and not render_png(
         html_path, out / f"{stem}.png", width=1120, scale=2
     ):
@@ -342,7 +342,7 @@ def main():
         if not render_pdf(html_path, pdf_path):
             raise RuntimeError("PDF export failed; the report PDF was not delivered")
         print(f"PDF written: {pdf_path}")
-    print(f"V3 report, appendix and share text written: {out / stem}")
+    print(f"Report, appendix and share text written: {out / stem}")
     return 0
 
 

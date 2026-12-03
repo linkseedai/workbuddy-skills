@@ -929,7 +929,7 @@ def build_html(bundle: dict[str, Any], report: dict[str, Any]) -> str:
 <div class="page" id="report-root">
   <header class="hero">
     <div>
-      <div class="hero-badge">LinkSeed 教研学情诊断 V2 · CLI Agent 自动生成</div>
+      <div class="hero-badge">LinkSeed 教研学情诊断 · CLI Agent 自动生成</div>
       <h1>{esc(topic_title)}</h1>
       <div class="hero-meta">
         <span>班级：{esc(class_name)}{f"（{esc(grade)}）" if grade else ""}</span>
@@ -973,7 +973,7 @@ def build_debrief_markdown(bundle: dict[str, Any], report: dict[str, Any]) -> st
     sg = bundle.get("support_groups") or {}
 
     lines = [
-        f"# {report.get('topic_title') or '班级学情诊断与讲评提纲（V2）'}",
+        f"# {report.get('topic_title') or '班级学情诊断与讲评提纲'}",
         "",
         f"- 班级：{report.get('class_name') or (bundle.get('classroom') or {}).get('name', '')}",
         f"- 有效样本：在册 {t.get('roster_count', 0)} 人｜活跃参学 {t.get('active_student_count', 0)} 人｜暂无记录 {t.get('unstarted_student_count', 0)} 人｜计分作答 {jt.get('scored_total', 0)} 条",

@@ -2,7 +2,7 @@
 name: linkseed-student-growth-report
 description: 通过 LinkSeed CLI 生成个人数学学习报告，基于原始课堂证据计算五维百分制评分，输出家长PDF、长图、HTML、转发文案和独立证据附录。适用于单个学生的阶段学习复盘及报告导出。
 metadata:
-  version: "3.0.3"
+  version: "3.0.4"
 ---
 
 # LinkSeed 个人数学学习报告 V3
@@ -53,11 +53,13 @@ python scripts/compile_report.py --data out/evidence.json --observations out/obs
 python scripts/render_report.py --data out/bundle.json --report out/report.json --out-dir out
 ```
 
-默认输出V3 PDF、HTML、2×PNG、微信转发文案和证据附录HTML。PDF直接从同一份HTML打印，保留中文文本和矢量图表，使用A4纸张；常规报告一页，增加模块后按版面自动分页。导出需要本机Chrome或Edge，与PNG共用浏览器环境，不额外安装PDF Python库。
+默认输出PDF、HTML、2×PNG、微信转发文案和证据附录HTML。PDF直接从同一份HTML打印，保留中文文本和矢量图表，使用A4纸张；常规报告一页，增加模块后按版面自动分页。导出需要本机Chrome或Edge，与PNG共用浏览器环境，不额外安装PDF Python库。
 
 只需PDF时加 `--no-png`；只需HTML和PNG时加 `--no-pdf`；只需HTML及文案时两个选项都加。数字和图表只能来自已编译数据，渲染前会复算。任一未跳过的导出失败都返回非零；旧PDF不会被当成本次成功结果。
 
 目视检查主图和PDF每页完整、中文清楚、图表未裁切，状态与说明一致；附录保留评分记录和引用，不能把这些明细重新塞回主图。常规主图约1120×1400—1680基准尺寸，正文约550—750字；证据少时缩短，不为凑字数编结论。
+
+报告标题、角标、正文、附录和转发文案不展示技术版本号。文件名使用学生与统计期间；缺少期间时使用报告日期或“本期”。内部数据结构及评分规则版本保留在数据文件中，历史报告文件保留。
 
 ## 历史兼容
 
