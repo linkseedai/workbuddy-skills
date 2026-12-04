@@ -6,7 +6,7 @@
       "name": "linkseed-student-growth-report",
       "version": "3.1.0",
       "archive": "linkseed-student-growth-report.zip",
-      "sha256": "f49c10ee33b746463855babb661bce7c7f991b054fc8a1064906cdddd8b4fea8",
+      "sha256": "5020bbf1fcba87d19c555b06acac865bd74260c644ef2c85487b09e7749c4d63",
       "files": {
         "SKILL.md": "89731410bf11caf93dc36b9864497d04fcd5eeeb3ce8bdf25f19030e91b39873",
         "agents/openai.yaml": "f74272e25ab74c0afda66368bb4450bbacd86c4e6cd73cf50c5f1533fe3b164f",
@@ -14,16 +14,16 @@
         "references/report-schema.md": "fa778527a53a83e5c3a58ee6ff3287af7c3beaf112e5d6c7dbba5ec77947c6fb",
         "references/scoring-rubric.md": "515a537ff0030091ef1b004bf7234a86757536e6fe5d2cb210aece21dcb2c7af",
         "scripts/cli_command.py": "bfdd4adea778a5113d10ea3442e46055887b79fe609b0365786dbbe0c744a0b4",
-        "scripts/compile_report.py": "96e9c2cb80137e6d2d0958675557e0e52b350cc40a1b2f0987cb71a70f9e1e73",
+        "scripts/compile_report.py": "0e2d924258313fa3d75d6165d3fb5d325b26b45148fc8452aef7a076faaa6cc8",
         "scripts/fetch_student_data.py": "2ae22e1d92d7b421ba8e08bc7902614071a6167a25f11072c55977dd9fd6d77e",
         "scripts/fetch_student_data_v2.py": "1f3aa1cde28955e86f942103a31ea39779be510f2738d01dcc8ec7e867fdf650",
-        "scripts/fetch_v3.py": "607d01fd6c52da64e9c642e0644177f3c74dd62b451b52cdc639de450cdce6f2",
+        "scripts/fetch_v3.py": "7ab0fa2487ee7e22ae8dcc6725bd58df9cfe4db071de2c7ebbdadd3343dc5a7a",
         "scripts/render_report.py": "ca84082a0b2c319937c48a68c2c9b92214a8a9ed6b930c36a2dd48638050e84d",
         "scripts/render_report_v2.py": "646880d5e6af9e9f35966aae98a19d0967fde7a6d23828e3549b12edbeab3e6d",
-        "scripts/render_v3.py": "5756b327d222488a363e5cdf199e135e02c32f52bb7aec00e14d62efea99a6a6",
-        "scripts/report_pdf.py": "fb4611f35a789094f8f59eea60f4d5a0df7df471e2d863f6389c605c33d87370",
-        "scripts/report_scoring.py": "09f84f7fa42060737cf40e4c06576b241ea456e66db9ef7c86b9be8b6eb6a6c6",
-        "scripts/test_report_scoring.py": "e5a00dcf642e8d3b78b44e02f55a6f5e154656c88d0a2036884f001693e0c18d",
+        "scripts/render_v3.py": "7834c4f8e48932bac8008e347ee08f134849588c6febf772ba47c770ea9ef406",
+        "scripts/report_pdf.py": "17ba6ac95ac8385b7213f259d10526a90cd5f3dbfaeecd315897950456970f1b",
+        "scripts/report_scoring.py": "1ca6f45b565f308f98eafa3a6104af6aedab7616585c29a46f25743699055426",
+        "scripts/test_report_scoring.py": "47423b4f4c87b5d2ea0a7a2d39a7a7208f896d95fac624306cb464ca8f19dd25",
         "scripts/usage_modules.py": "f86f28ca88bec8119cc60324ce97a2ed4eeac0ca64c1e8bf8d91db645c19d385"
       }
     },
@@ -45,7 +45,7 @@
       }
     }
   ],
-  "suite_sha256": "3616949a4bc416b032635297236a51cbf5b794286de220123d6ced7994868a42",
-  "connector_sha256": "9998b5a48e604249b9fadce2f45587ff90b941a7fd95a7d9a7d18777bc53e8aa",
-  "skills_tar_sha256": "67e1123def9276cfd56c686a27df095185b3c81d87e93390bcad3d07507340b9"
+  "suite_sha256": "f308a61514245724260e257d627201d049ada38cc840a69a7ff5b69fcd6aff7f",
+  "connector_sha256": "f3f26b18bd088bbdf73d428c8b316bb5d70adbe3af9ed3df1805086d64176817",
+  "skills_tar_sha256": "b26d530d20adbd572dcf4247298e55a83ab93c25390f6ce55a72e458947aa55f"
 }

@@ -17,7 +17,7 @@ from report_scoring import (
 )
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(
         description="Fetch V3 report evidence (read only unless explicit evaluation flags are used)."
     )

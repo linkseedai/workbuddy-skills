@@ -20,6 +20,8 @@ from render_report_v2 import render_png, report_filename, without_display_versio
 from report_pdf import render_pdf
 from usage_modules import usage_html, usage_share, validate_usage
 
+JsonDict = dict[str, object]
+
 COLORS = {
     "mastered": "#8024ff",
     "consolidating": "#ce9afa",
@@ -38,11 +40,11 @@ FORBIDDEN = re.compile(
 )
 
 
-def esc(value):
+def esc(value: object) -> str:
     return escape(str(value), quote=True)
 
 
-def validate_report(bundle, report):
+def validate_report(bundle: JsonDict, report: JsonDict) -> None:
     if report.get("schema_version") != "student-report-v3" or report.get(
         "evidence_fingerprint"
     ) != fingerprint(bundle):
@@ -80,7 +82,7 @@ def validate_report(bundle, report):
         for r in a["report_evidence"][k]
     }
 
-    def text(value, limit):
+    def text(value: object, limit: int) -> None:
         if (
             not isinstance(value, str)
             or not 1 <= len(value) <= limit
@@ -88,7 +90,7 @@ def validate_report(bundle, report):
         ):
             raise ValueError(f"Invalid/overlong parent text (limit {limit}): {value}")
 
-    def cited(item, limit, *, required=True):
+    def cited(item: JsonDict, limit: int, *, required: bool=True) -> None:
         text(item.get("text"), limit)
         refs = item.get("evidence_ids", [])
         if (required and not refs) or any(ref not in sources for ref in refs):
@@ -125,7 +127,7 @@ def validate_report(bundle, report):
         cited(item, 66, required=bool(bundle["observations"]))
 
 
-def donut(profile):
+def donut(profile: JsonDict) -> str:
     counts = profile["counts"]
     total = profile["total"]
     offset, segments = 0, []
@@ -143,17 +145,17 @@ def donut(profile):
     )
 
 
-def radar(dimensions):
+def radar(dimensions: list[JsonDict]) -> str:
     cx, cy, radius = 150, 153, 96
     angles = [-math.pi / 2 + i * 2 * math.pi / 5 for i in range(5)]
 
-    def point(i, score):
+    def point(i: int, score: float) -> tuple[float, float]:
         return (
             cx + radius * score / 100 * math.cos(angles[i]),
             cy + radius * score / 100 * math.sin(angles[i]),
         )
 
-    def coords(points):
+    def coords(points: list[tuple[float, float]]) -> str:
         return " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
 
     parts = []
@@ -193,7 +195,7 @@ def radar(dimensions):
     return f'<svg viewBox="0 0 300 322" aria-label="本期课堂表现百分制雷达图">{"".join(parts)}</svg>'
 
 
-def growth(bundle, report):
+def growth(bundle: JsonDict, report: JsonDict) -> str:
     comparison = bundle["growth_comparison"]
     rows = []
     if comparison["has_comparison"]:
@@ -223,7 +225,7 @@ CSS = """
 CSS += "\n@media(max-width:700px){body.responsive .brand-line{flex-wrap:wrap;gap:12px}body.responsive .ability-body{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:8px}body.responsive .ability-title{white-space:normal;flex-wrap:wrap}body.responsive .donut{width:55%;max-width:215px}body.responsive .knowledge-item{font-size:16px;gap:5px;margin:12px 0}}\n"
 
 
-def build_html(bundle, report):
+def build_html(bundle: JsonDict, report: JsonDict) -> str:
     validate_report(bundle, report)
     knowledge = bundle["knowledge_mastery"]
     dims = bundle["radar_profile"]["dimensions"]
@@ -275,7 +277,7 @@ def build_html(bundle, report):
 <section class="card suggestions"><h2>下一阶段学习建议</h2><div class="suggestion-grid" style="grid-template-columns:repeat({len(report["suggestions"])},1fr)">{cards}</div></section><div class="footer">{footer_label} · 分数与首次答对仅依据可核实记录；证据不足标为待观察 · {esc(report.get("report_date", ""))}</div></div></body></html>"""
 
 
-def build_appendix(bundle):
+def build_appendix(bundle: JsonDict) -> str:
     parts = [
         f"<h1>学生 {bundle['user_id']}：评分与证据附录</h1><p>证据指纹：{bundle['evidence_fingerprint']}</p><p>独立完成100、提示后完成50、依赖答案或最终未完成0。每课每观察点只记一次；先算观察点均值，再等权计算维度分数。表达与说理只评解释理由和完整回答，两项各占50%；其余四维各三个观察点。每个维度须有至少两个已完成活动的有效证据，且全部观察点有记录才给分；表达可使用微课或练习，其余四维只使用练习。同一活动内多次问答仍只算一次。分数反映本期课堂表现，不是考试成绩。</p>"
     ]
@@ -332,7 +334,7 @@ def build_appendix(bundle):
     return f'<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>评分与证据附录</title><style>{CSS}</style><body><main class="appendix">{"".join(parts)}</main></body></html>'
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True)
     parser.add_argument("--report", required=True)

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory, mkdtemp
 from render_report_v2 import find_browser
 
 
-def print_styles(width):
+def print_styles(width: int) -> str:
     # Keep the desktop layout at its original width; long custom reports may span pages.
     scale = min(1, (210 - 16) * 96 / 25.4 / width)
     return f"""<style>
@@ -25,7 +25,7 @@ def print_styles(width):
 </style>"""
 
 
-def render_pdf(html_path: Path, pdf_path: Path, *, width=1120):
+def render_pdf(html_path: Path, pdf_path: Path, *, width: int=1120) -> bool:
     """Return success only for a newly produced PDF; preserve an earlier file on failure."""
     browser = find_browser()
     if browser is None:

@@ -7,7 +7,7 @@ import sys
 from report_scoring import compile_bundle
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True)
     parser.add_argument("--observations", required=True)
