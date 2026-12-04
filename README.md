@@ -2,7 +2,7 @@
 
 包含原有个人成长、班级/指定学生群体两个报告技能，以及登录和路由连接器。周/月与真实快照对比纳入群体技能；独立team入口已退休。
 
-后端与CLI源码维护在[Gitee后端仓库](https://gitee.com/linkseed-academy/linkseed-api)，CLI位于其中的`cli/`；本GitHub仓库只同步技能、连接器和相应安装包。配套后端功能分支为`feat/report-query-sync-20261204`，来源提交[`d3a592a`](https://gitee.com/linkseed-academy/linkseed-api/commit/d3a592a1543c4a7091f7cf69fe6ef9f5e738ebee)，已包含Gitee master `c569d1a`。来源、校验与验收边界见[后端兼容说明](BACKEND-COMPATIBILITY.md)。
+本仓库是两个报告Skill的唯一维护源，包含正文、引用规范、采集/评分/渲染脚本、打包逻辑、完整安装包和[Skill测试](tests/README.md)。后端与CLI源码维护在[Gitee后端仓库](https://gitee.com/linkseed-academy/linkseed-api)，CLI位于其中的`cli/`，后端不再保存这些Skill内容。配套后端功能分支为`feat/report-query-sync-20261204`，已包含Gitee master `c569d1a`；接口要求与验收边界见[后端兼容说明](BACKEND-COMPATIBILITY.md)。
 
 | 报告技能 | 安装标识 | 候选包 |
 | --- | --- | --- |

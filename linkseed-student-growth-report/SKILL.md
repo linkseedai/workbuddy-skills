@@ -62,7 +62,7 @@ python "<skill_root>/scripts/compile_report.py" --data out/evidence.json --obser
 
 消息编号与实际时间有倒序的历史记录不用于评分和首次作答统计，完成活动次数仍保留。不能修补数据库时间来凑齐评分。老师称赞“已验算”而草稿没有对应算式时，以真实草稿为准。局部图片不能证明完整草稿已验算。
 
-后端源码环境另提供 `scripts/annotate_student_report.py" --data <证据文件> --out-dir <目录>`，使用已注册的模型抽取观察、保存逐课缓存，不写数据库。独立ZIP环境由当前助手按同一规范提取，不要求安装后端依赖。
+由当前助手按同一规范提取并核对观察，不要求安装后端依赖。
 
 已有复核后的练习观察时，可用 `--microcourses-only` 单独生成微课补充文件，再复核并合并其中expression两项；不要覆盖原来的练习观察。
 

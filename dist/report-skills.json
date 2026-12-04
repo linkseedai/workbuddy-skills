@@ -6,9 +6,9 @@
       "name": "linkseed-student-growth-report",
       "version": "3.1.0",
       "archive": "linkseed-student-growth-report.zip",
-      "sha256": "5020bbf1fcba87d19c555b06acac865bd74260c644ef2c85487b09e7749c4d63",
+      "sha256": "a4e9588f944e62f069733cd752759665b0f0ab47ee02f59a17b0134d10c25c90",
       "files": {
-        "SKILL.md": "89731410bf11caf93dc36b9864497d04fcd5eeeb3ce8bdf25f19030e91b39873",
+        "SKILL.md": "3b6051464be2a3931dd176b052ddd5b80773650eb4769152a5f8baac3ad93058",
         "agents/openai.yaml": "f74272e25ab74c0afda66368bb4450bbacd86c4e6cd73cf50c5f1533fe3b164f",
         "references/report-schema-v2.md": "d943d2f952ba5c356e2f2a462d2bc7d56bb09145b6ffc7214d7469c1397fcbe1",
         "references/report-schema.md": "fa778527a53a83e5c3a58ee6ff3287af7c3beaf112e5d6c7dbba5ec77947c6fb",
@@ -45,7 +45,7 @@
       }
     }
   ],
-  "suite_sha256": "f308a61514245724260e257d627201d049ada38cc840a69a7ff5b69fcd6aff7f",
-  "connector_sha256": "f3f26b18bd088bbdf73d428c8b316bb5d70adbe3af9ed3df1805086d64176817",
-  "skills_tar_sha256": "b26d530d20adbd572dcf4247298e55a83ab93c25390f6ce55a72e458947aa55f"
+  "suite_sha256": "4341e23c777dc0642776a9d64c1ac811ea64d846770bea84f0a4b6496999be2d",
+  "connector_sha256": "d0527f7a7b66c77ea99c0719b4593b5a9735b96dc62c7b268da8adbd15cdc015",
+  "skills_tar_sha256": "9d948ca3b0b9785debd06b2cd95600306032c8d6d1abaa22f9fb97cf6216a45a"
 }
