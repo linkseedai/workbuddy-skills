@@ -1,20 +1,183 @@
-# LinkSeed 教师学情套件
+# workbuddy-skills
 
-包含原有个人成长、班级/指定学生群体两个报告技能，以及登录和路由连接器。周/月与真实快照对比纳入群体技能；独立team入口已退休。
+LinkSeed 教师学情套件。含 1 个连接器和 2 个报告技能。
 
-本仓库是两个报告Skill的唯一维护源，包含正文、引用规范、采集/评分/渲染脚本、打包逻辑、完整安装包和[Skill测试](tests/README.md)。后端与CLI源码维护在[Gitee后端仓库](https://gitee.com/linkseed-academy/linkseed-api)，CLI位于其中的`cli/`，后端不再保存这些Skill内容。配套后端功能分支为`feat/report-query-sync-20261204`，已包含Gitee master `c569d1a`；接口要求与验收边界见[后端兼容说明](BACKEND-COMPATIBILITY.md)。
+## 最新报告技能（2026-12-03）
 
-| 报告技能 | 安装标识 | 候选包 |
+报告标题、文件名、正文和附录不展示 V1/V2/V3 等技术版本号；文件以学生和统计期间命名。下表仅供安装及维护时核对技能发布版本。
+
+| 技能 | 版本 | 手动安装包 |
 | --- | --- | --- |
-| 个人成长报告 | linkseed-student-growth-report | dist/linkseed-student-growth-report.zip |
-| 班级或指定学生群体报告 | linkseed-class-diagnosis-report | dist/linkseed-class-diagnosis-report.zip |
+| 个人成长报告 | 3.1.0 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
+| 班级／指定学生群体报告 | 2.3.0 | [linkseed-class-diagnosis-report.zip](dist/linkseed-class-diagnosis-report.zip) |
 
-ZIP根目录含SKILL.md。套件包包含两个报告技能和连接器；连接器包也内含两个报告技能，避免只更新路由而继续调用本机旧模板。包版本、完整文件哈希见dist/report-skills.json。
+安装包版本和 SHA-256 见 [report-skills.json](dist/report-skills.json)。
 
-新报告候选要求CLI 0.1.2的learning query/report及相应后端能力。后端、CLI、技能包分别部署/安装；只更新技能不会自动更新程序或服务器。缺能力明确提示升级，不回退宽范围旧报告。内部版本保留用于审计，公开报告标题、正文和文件名不显示技术版本。
+下载所需 ZIP，在 WorkBuddy 的技能安装入口导入。每个独立 ZIP 的根目录含 `SKILL.md`；更新后重启 WorkBuddy，并确认所加载技能的版本。也可将仓库中的同名目录复制到 `~/.workbuddy/skills/`，更新原来的同名技能目录。原团队学情对比已合入班级诊断；手动升级时，请先备份并将旧 `linkseed-team-learning-report` 目录移出 `~/.workbuddy/skills/`，避免继续加载旧入口。
 
-更新后完全退出并重开WorkBuddy，确认本次加载的是两个同名新技能，检查learning query/report帮助与后端能力。安装器完成新套件后将旧独立team目录移到skills目录外的可恢复归档，保留用户文件。
+个人报告需要 Python 3.10 或更高版本，以及本机 Chrome 或 Edge（导出 PDF/PNG）。新报告需要 CLI 0.1.2 和匹配的后端。使用前运行 `linkseed --version` 核对；版本较旧或不识别该命令时，请联系维护者升级 CLI。若提示后端能力不足，请联系维护者更新后端。跨学生或群体读取需管理员权限。仅更新技能包不会更新 CLI 或后端。
 
-普通用户仅分析本人；管理员可以指定个人、班级或学生集合。精确内容参数分别为learning-plan-ids、activity-ids和flashcard-lesson-ids，时间按上海实际行为，最大十二日历月。周期使用granularity week/month；没有旧快照不能还原历史完成数。原始查询JSON和分析Markdown是内部证据；匿名成品只转发渲染器输出的HTML、PNG、PDF和提纲。
+个人报告按技能说明重新取数 → 提取并复核观察 → 编译 → 导出。编译后的数据必须为 `student-bundle-v3`。旧 V2 数据仍由兼容入口生成旧版样式；升级技能后不要把旧 bundle 当作本次新数据。评分依据单独保存在附录，主报告输出 PDF、PNG、HTML 和转发文案。
 
-手动导入ZIP或复制同名目录安装。CDN一键安装入口仍需正式发布后才提供此候选；当前本地改动不表示GitHub、CDN或后端已经更新。发布使用install/publish.sh，按独立授权执行，版本目录不可覆盖。平台验证与正式CLI候选在配套验收报告中分别记录，缺失平台不标为已发布。
+**GitHub 手动安装包和 CDN 是两个发布环节。** 本次仓库更新提供源码及上述 ZIP；下面的一键安装仍读取 CDN 的 `latest.json`。管理员须用新版本号执行发布流程，更新技能归档、安装脚本及清单，用户通过 CDN 才会取得新技能。发布前确认配套 CLI 已具备上述能力；不要覆盖已发布的版本目录。
+
+## 1. 组件
+
+| 类型 | 名称 | 用途 |
+| --- | --- | --- |
+| 连接器 | `linkseed` | 登录 LinkSeed，查询学习数据 |
+| 技能 | `linkseed-student-growth-report` | 生成学生成长报告 |
+| 技能 | `linkseed-class-diagnosis-report` | 按班级或指定学生生成群体报告，支持周／月与快照对比 |
+
+## 2. 安装
+
+macOS 或 Linux，执行：
+
+```bash
+curl -fsSL https://linkseedcdn.lessonian.com/dist/linkseedai/install.sh | bash
+```
+
+Windows，打开 PowerShell，执行：
+
+```powershell
+irm https://linkseedcdn.lessonian.com/dist/linkseedai/install.ps1 | iex
+```
+
+安装器执行 3 个步骤：
+
+1. 安装 CLI 到 `~/.local/bin`。
+2. 安装连接器及 2 个报告技能到 `~/.workbuddy/skills/`。
+3. 校验每个文件的 sha256。
+
+## 3. 登录
+
+在本机终端执行。不要在对话里输入密码。
+
+```bash
+linkseed auth login --base-url https://linkseedapi.lessonian.com --username <账号>
+linkseed auth whoami --json
+```
+
+关闭 WorkBuddy。重新打开 WorkBuddy。
+
+## 4. 发布到 OSS
+
+分发根路径固定：
+
+```text
+https://linkseedcdn.lessonian.com/dist/linkseedai
+```
+
+### 4.1 上传清单
+
+发布 4 组文件：
+
+| 本地路径 | OSS 路径 |
+| --- | --- |
+| `install/install-workbuddy.sh` | `dist/linkseedai/install.sh` |
+| `install/install-workbuddy.ps1` | `dist/linkseedai/install.ps1` |
+| `dist/versions/v<版本>/` | `dist/linkseedai/versions/v<版本>/` |
+| `dist/latest.json` | `dist/linkseedai/latest.json` |
+
+第 4 组必须最后上传。`install/publish.sh` 已按此顺序实现。
+
+安装器只校验 sha256，不校验签名。发布流程不生成 `.minisig` 文件。
+
+### 4.2 版本目录
+
+`versions/v<版本>/` 的文件数随平台数变化。当前发 macOS 双架构，含 7 个文件：
+
+| 文件 | 说明 |
+| --- | --- |
+| `darwin-arm64.json` | 平台清单 |
+| `darwin-amd64.json` | 平台清单 |
+| `linkseed-<版本>-darwin-arm64.tar.gz` | CLI 包 |
+| `linkseed-<版本>-darwin-amd64.tar.gz` | CLI 包 |
+| `skills.json` | 技能包清单 |
+| `skills.tar.gz` | 技能包 |
+| `checksums.txt` | 全部产物的 sha256 |
+
+每增加一个平台，多 2 个文件：`<平台>.json` 和 CLI 包。
+
+### 4.3 步骤
+
+1. 配置凭证。只需一次。
+
+```bash
+ossutil config
+```
+
+`aliyun configure` 仅用于刷新 CDN。可跳过。
+
+2. 发布。
+
+```bash
+bash install/publish.sh
+```
+
+脚本按顺序执行 7 个动作：
+
+| 顺序 | 动作 |
+| --- | --- |
+| 1 | 打 `skills.tar.gz` |
+| 2 | 检查 CLI 包。缺包则中止 |
+| 3 | 生成平台清单、`skills.json`、`checksums.txt`、`latest.json` |
+| 4 | 检查 bucket 权限 |
+| 5 | 上传产物 |
+| 6 | 上传入口脚本 |
+| 7 | 上传 `latest.json` |
+
+上传后，脚本刷新 CDN，再下载每个文件比对 sha256。任一不一致则报错退出。
+
+刷新 CDN 需要 `cdn:RefreshObjectCaches` 权限。无权限时脚本跳过刷新。`latest.json` 缓存 60 秒，未刷新也会在 1 分钟内回源。
+
+3. 只生成产物，不上传。
+
+```bash
+bash install/publish.sh --build-only
+```
+
+4. 演练。打印上传动作，不写对象。
+
+```bash
+bash install/publish.sh --dry-run
+```
+
+5. 更换 bucket 或增加平台。
+
+```bash
+BUCKET=mybucket PLATFORMS="darwin-arm64 darwin-amd64" bash install/publish.sh
+```
+
+### 4.4 禁止操作
+
+- 不要开 Referer 防盗链。`curl` 不带 Referer。开启后安装返回 403。
+- 不要覆盖已发布的版本目录。版本目录永久缓存。
+- 不要给 `latest.json` 设长缓存。回滚需要分钟级生效。
+
+脚本检测到同名版本已发布时会中止。确实需要覆盖时加 `FORCE=1`，同时要接受已缓存清单与新包不匹配的风险。
+
+```bash
+FORCE=1 bash install/publish.sh
+```
+
+## 5. 发布连接器到市场
+
+1. 生成连接器包。
+2. 打开 [WorkBuddy 开放平台](https://open.workbuddy.cn/)。进入「发布管理 → 连接器 → + 创建」。
+3. 上传 `dist/linkseed-connector.zip`。
+4. 提交审核。审核通过后发布。
+
+## 6. 版本限制
+
+- 当前 CDN 安装的 CLI 仍为 `v0.1.1`，本次新报告需要升级到 `0.1.2`；仅重装旧 CDN 包无法完成升级。
+- 当前 CDN 有 `darwin-arm64` 与 `darwin-amd64` 包。Linux、Windows 报「找不到平台清单」。
+- 报告脚本校验 `user_id` 一致性。数据混入其他学生时，拒绝生成报告。
+- 登录采用终端交互式输入。`linkseed auth login` 不输出 OAuth URL。
+
+## 7. 调试
+
+```bash
+SKIP_CLI=1 SKILLS_LOCAL_DIR=/Users/zhouzhou/dev/workbuddy-skills bash install/install-workbuddy.sh
+bash install/install-workbuddy.sh --uninstall
+```
