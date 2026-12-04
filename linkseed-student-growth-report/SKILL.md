@@ -64,7 +64,7 @@ python "<skill_root>/scripts/compile_report.py" --data out/evidence.json --obser
 
 由当前助手按同一规范提取并核对观察，不要求安装后端依赖。
 
-已有复核后的练习观察时，可用 `--microcourses-only` 单独生成微课补充文件，再复核并合并其中expression两项；不要覆盖原来的练习观察。
+已有复核后的练习观察时，由当前助手从同一证据快照中单独提取微课的 `expression.reason` 和 `expression.response`，保存为补充观察文件。复核后合并到原 `observations.json`，保留练习记录及同一 `evidence_fingerprint`，确保每活动每观察点仅一条，再运行 `compile_report.py` 校验。
 
 ## 写家长报告并导出
 
