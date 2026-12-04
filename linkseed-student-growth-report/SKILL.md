@@ -15,6 +15,8 @@ metadata:
 
 先检查 `linkseed auth whoami --json`。未登录时按 CLI 登录说明完成身份认证，不从数据库或配置文件复制凭证。
 
+普通用户明确请求其他学生时，说明当前账号只能查看本人。读取指定用户或活动出现403/404时，保留错误并说明“当前账号无法读取该记录，可能无权限或ID不可用”，请用户确认后再继续；不能据404断言后台不存在该记录，也不反复换接口探测或自行换活动替代。
+
 ```bash
 python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-25 --out out/evidence.json
 ```
