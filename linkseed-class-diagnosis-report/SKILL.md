@@ -23,11 +23,13 @@ metadata:
 - 只选一种内容不额外纳入另一类；只给时间则查询学案与闪卡两类。
 - 时间按上海实际行为，日期to包含当天，from/to成对，最多十二日历月；按ID也检查证据跨度。
 - 取数返回跨度超一年时，停止本次报告并请用户选择明确的from/to，收到选择再查询。等待期间保留错误，不自行改日期、拆窗拼接或换详情接口凑出超过一年的同一报告。
-- 需要周/月趋势时明确选择 `--granularity week|month` 并给出from/to；保留首尾不完整周期。比较前逐对核对 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件覆盖均为 complete。不完整周期只列数值和覆盖天数，不称为可比；有效完整周期不足两段时，写“暂不能比较学习量变化”。
+- 需要周/月趋势时明确选择 `--granularity week|month` 并给出from/to；保留首尾不完整周期。比较前逐对核对 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件覆盖均为 complete。完整周期的学案活动或消息数即使为0仍有效，不能只统计有记录的周期。不完整周期只列数值和覆盖天数，不称为可比；有效完整周期不足两段时，写“暂不能比较学习量变化”。
 
 ## 采集与生成
 
-先检查 `linkseed learning query --help`、`linkseed learning report --help`。缺命令明确更新CLI；接口缺能力则明确更新后端。两种失败均不回退为全课程旧汇总。CLI会冻结实际名单、完整翻页、核对课程/用户归属并保留零记录成员；重复页或中途失败必须停止，不能以部分数据冒充完整报告。
+先检查 `linkseed learning query --help`、`linkseed learning report --help`。能力检查失败时停止本次报告，最终回应写明“本次未完成”、实际缺少的能力，以及明确的升级动作：缺命令或参数时说明“需要升级 LinkSeed CLI 后再重试”；命令存在但接口缺少所需能力时说明“需要更新后端服务后再重试”。保留原始错误，不能只贴“不识别命令”让使用者推断下一步。两种失败均不回退为全课程旧汇总。
+
+CLI会冻结实际名单、完整翻页、核对课程/用户归属并保留零记录成员；重复页或中途失败必须停止，不能以部分数据冒充完整报告。
 
 ```bash
 python "<skill_root>/scripts/fetch_class_data.py" --classroom-id 1 --learning-plan-ids 123 --from 2026-11-01 --to 2026-11-30 --granularity week --anonymize --out out/group-data.json

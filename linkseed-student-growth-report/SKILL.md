@@ -11,7 +11,9 @@ metadata:
 
 ## 取数
 
-`<skill_root>` 是本 SKILL.md 所在目录的绝对路径。用绝对脚本路径执行，产物写到用户工作区或指定目录。以下命令中的 `<skill_root>` 必须替换为该目录，不依赖当前工作目录。先检查 `linkseed learning query --help` 与 `linkseed learning report --help`，需要闪卡或周期而缺少对应能力时明确升级CLI；后端缺少能力则明确升级后端，不换旧模板冒充成功。
+`<skill_root>` 是本 SKILL.md 所在目录的绝对路径。用绝对脚本路径执行，产物写到用户工作区或指定目录。以下命令中的 `<skill_root>` 必须替换为该目录，不依赖当前工作目录。先检查 `linkseed learning query --help` 与 `linkseed learning report --help`。
+
+能力检查失败时停止本次报告。最终回应写明“本次未完成”、实际缺少的能力，以及明确的升级动作：缺命令或参数时说明“需要升级 LinkSeed CLI 后再重试”；命令存在但接口缺少所需能力时说明“需要更新后端服务后再重试”。保留原始错误，不能只贴“不识别命令”让使用者推断下一步，也不换旧模板冒充成功。
 
 先检查 `linkseed auth whoami --json`。未登录时按 CLI 登录说明完成身份认证，不从数据库或配置文件复制凭证。
 
@@ -23,7 +25,7 @@ python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-0
 
 日期按上海时区实际行为时间筛选，`--to` 包含当天。按周或月时，确认颗粒度并传 `--granularity week` 或 `--granularity month`，需要显式 from/to；不猜分界日。旧 `--split-date` 会给出迁移说明，不能用它替代周/月。
 
-比较学习量前，逐对核对 CLI 的 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件记录覆盖均为 complete。不完整周期只列实际数值和覆盖天数，不称为可比。有效完整周期不足两段时，结论写“本期记录可列出，暂不能比较学习量变化”。
+比较学习量前，逐对核对 CLI 的 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件记录覆盖均为 complete。完整周期的学案活动或消息数即使为0仍有效，不能只统计有记录的周期。不完整周期只列实际数值和覆盖天数，不称为可比。有效完整周期不足两段时，结论写“本期记录可列出，暂不能比较学习量变化”。
 
 ```bash
 python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-30 --granularity month --out out/evidence.json
