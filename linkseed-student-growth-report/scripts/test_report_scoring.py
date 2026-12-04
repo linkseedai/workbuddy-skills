@@ -20,7 +20,7 @@ from report_scoring import (
     score_dimensions,
     validate_observations,
 )
-from render_v3 import main as render_main, validate_report, build_appendix
+from render_v3 import main as render_main, validate_report, build_appendix, build_html
 from render_report_v2 import report_filename, without_display_version
 from report_pdf import render_pdf
 
@@ -349,6 +349,52 @@ class ScoringTests(unittest.TestCase):
         b["schema_version"] = "student-bundle-v2"
         with self.assertRaisesRegex(ValueError, "V3"):
             compile_bundle(b, payload(b, []))
+
+    def test_truncated_prior_context_cannot_earn_credit_or_first_attempt_statistics(self):
+        activity = course(1)
+        activity["report_evidence"]["prior_context_complete"] = False
+        b = bundle([activity])
+        for outcome in ("independent", "guided"):
+            with self.assertRaisesRegex(ValueError, "prior context"):
+                validate_observations(b, payload(b, [observation(1, outcome=outcome)]))
+        compiled = compile_bundle(b, payload(b, []))
+        self.assertEqual(compiled["totals"]["total_activities"], 1)
+        self.assertEqual(compiled["totals"]["completed_activities"], 1)
+        self.assertEqual(compiled["totals"]["submissions"], 1)
+        self.assertEqual(compiled["totals"]["correct"], 1)
+        self.assertEqual(compiled["totals"]["first_correct"], 0)
+        self.assertEqual(compiled["totals"]["targets"], 0)
+        self.assertEqual(compiled["current_performance"], [])
+        self.assertFalse(compiled["growth_comparison"]["has_comparison"])
+        self.assertTrue(all(d["score"] is None for d in compiled["radar_profile"]["dimensions"]))
+
+    def test_historical_period_does_not_claim_current_status_is_period_completion(self):
+        activity = course(1, day="2026-11-15")
+        activity["date_updated"] = "2026-12-01T01:00:00Z"
+        b = bundle([activity])
+        b["filters"] = {"from": "2026-11-01", "to": "2026-11-30"}
+        compiled = compile_bundle(b, payload(b, []))
+        report = {
+            "schema_version": "student-report-v3",
+            "evidence_fingerprint": fingerprint(b),
+            "headline": "本期记录仍需积累",
+            "summary": {"text": "本期有学习记录，完成状态以采集时为准。"},
+            "knowledge_focus": {"text": "继续观察实际运用。"},
+            "abilities": {d["key"]: {"text": "尚需积累对应记录。"} for d in compiled["radar_profile"]["dimensions"]},
+            "growth_note": "缺少可比记录。",
+            "suggestions": [{"title": "保留作答", "text": "先完成一次练习并保留草稿。"}],
+        }
+        html = build_html(compiled, report)
+        self.assertEqual(compiled["totals"]["completed_activities"], 1)
+        self.assertIn("当前已完成活动", html)
+        self.assertIn("本期有记录", html)
+        self.assertNotIn("<label>完成学习活动</label>", html)
+        self.assertNotIn("本期已完成练习", html)
+        self.assertIn("不能据此判断完成时间", build_appendix(compiled))
+        activity["report_evidence"]["prior_context_complete"] = False
+        compiled = compile_bundle(b, payload(b, []))
+        report["evidence_fingerprint"] = fingerprint(b)
+        self.assertIn("<label>首次答对要点</label><strong>待观察</strong>", build_html(compiled, report))
 
     def test_modified_scores_and_invalid_prose_cannot_render(self):
         b = bundle()

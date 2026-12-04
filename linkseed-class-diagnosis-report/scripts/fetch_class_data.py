@@ -15,10 +15,21 @@ Computes deterministic:
 
 from __future__ import annotations
 
+import sys
+if __name__ == "__main__" and "--legacy" not in sys.argv:
+    from group_query import main as query_main
+    try:
+        raise SystemExit(query_main())
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(f"Group report failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+if "--legacy" in sys.argv:
+    sys.argv.remove("--legacy")
+
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
-import shlex
+from cli_command import parse_cli_command
 import subprocess
 import sys
 from pathlib import Path
@@ -1213,7 +1224,9 @@ def build_class_bundle(
     split_date: str | None,
     workers: int = 4,
 ) -> dict[str, Any]:
-    _ = cli_json(cli_cmd, ["auth", "whoami"])
+    identity = cli_json(cli_cmd, ["auth", "whoami"])
+    if identity.get("can_view_any_user") is not True:
+        raise RuntimeError("Administrator access is required for group reports, including legacy mode")
     meta, members = load_roster(
         cli_cmd,
         classroom_id=classroom_id,
@@ -1339,7 +1352,7 @@ def main() -> int:
 
     exclude = {int(tok.strip()) for tok in args.exclude_user_ids.split(",") if tok.strip()}
     bundle = build_class_bundle(
-        shlex.split(args.cli_cmd),
+        parse_cli_command(args.cli_cmd),
         classroom_id=args.classroom_id,
         user_ids_csv=args.user_ids,
         usernames_csv=args.usernames,
@@ -1371,4 +1384,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(f"Group report failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)

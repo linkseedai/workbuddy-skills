@@ -27,8 +27,7 @@ $WantVersion = if ($env:LINKSEED_VERSION) { $env:LINKSEED_VERSION } else { "" }
 
 $Skills = @(
     "linkseed-student-growth-report",
-    "linkseed-class-diagnosis-report",
-    "linkseed-team-learning-report"
+    "linkseed-class-diagnosis-report"
 )
 $ConnectorSkillName = "linkseed"
 
@@ -37,6 +36,20 @@ $Platform = "windows-$Arch"
 
 function Say([string]$Message) { Write-Host $Message }
 function Warn([string]$Message) { Write-Warning $Message }
+
+function Retire-LegacySkill {
+    $skillsRoot = [IO.Path]::GetFullPath($DestDir).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    $legacyPath = [IO.Path]::GetFullPath((Join-Path $skillsRoot "linkseed-team-learning-report"))
+    if ((Split-Path -Parent $legacyPath) -ne $skillsRoot) { throw "旧技能路径越界" }
+    if (-not (Test-Path -LiteralPath $legacyPath)) { return }
+    $backupRoot = Join-Path (Split-Path -Parent $skillsRoot) ".linkseed-retired-skills"
+    New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
+    $backupRoot = [IO.Path]::GetFullPath($backupRoot)
+    $backupPath = [IO.Path]::GetFullPath((Join-Path $backupRoot ("team-" + [Guid]::NewGuid().ToString("N"))))
+    if ((Split-Path -Parent $backupPath) -ne $backupRoot) { throw "旧技能备份路径越界" }
+    Move-Item -LiteralPath $legacyPath -Destination $backupPath
+    Say "      已归档旧独立team入口：$backupPath"
+}
 
 function Save-File([string]$Url, [string]$OutFile) {
     $part = "$OutFile.part"
@@ -143,7 +156,7 @@ try {
         Say "      ✓ $(Join-Path $DestBin 'linkseed.exe')"
 
         $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-        if ($userPath -notlike "*$DestBin*") {
+        if ($env:LINKSEED_NO_PATH -ne "1" -and $userPath -notlike "*$DestBin*") {
             [Environment]::SetEnvironmentVariable("Path", "$DestBin;$userPath", "User")
             Say "      已把 $DestBin 写入用户 PATH，重开终端后生效"
         }
@@ -193,6 +206,7 @@ try {
             Copy-Item -Recurse -Force $src $dst
             Say "      ✓ $name"
         }
+        Retire-LegacySkill
     }
 }
 finally {

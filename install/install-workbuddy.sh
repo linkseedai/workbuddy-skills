@@ -34,7 +34,6 @@ trap 'rm -rf "$TMP"' EXIT
 SKILLS=(
   "linkseed-student-growth-report"
   "linkseed-class-diagnosis-report"
-  "linkseed-team-learning-report"
 )
 CONNECTOR_SKILL_NAME="linkseed"
 
@@ -210,6 +209,16 @@ install_skills() {
     replace_dir "$source_dir" "${DEST_DIR}/${name}"
     say "      ✓ ${name}"
   done
+  # Retire the old separate entry only after both replacements succeeded; preserve user files.
+  local legacy_path="${DEST_DIR}/linkseed-team-learning-report"
+  if [ -d "$legacy_path" ]; then
+    local backup_root="$(dirname "$DEST_DIR")/.linkseed-retired-skills"
+    mkdir -p "$backup_root"
+    local backup_path
+    backup_path="$(mktemp -d "$backup_root/team.XXXXXX")"
+    mv "$legacy_path" "$backup_path/skill"
+    say "      已归档旧独立team入口：$backup_path/skill"
+  fi
 }
 
 print_next() {

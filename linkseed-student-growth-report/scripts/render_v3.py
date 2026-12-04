@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import re
+from cli_command import parse_cli_command
 import sys
 
 from report_scoring import (
@@ -17,6 +18,7 @@ from report_scoring import (
 )
 from render_report_v2 import render_png, report_filename, without_display_version
 from report_pdf import render_pdf
+from usage_modules import usage_html, usage_share, validate_usage
 
 COLORS = {
     "mastered": "#8024ff",
@@ -207,7 +209,7 @@ def growth(bundle, report):
             rows.append(
                 f'<div class="trend-row"><b>{esc(item["name"])}</b><div class="track"><i class="fill" style="width:{p}%"></i></div><span><strong>{p}%</strong><small>{item["numerator"]}/{item["denominator"]}</small></span></div>'
             )
-        legend = '<span class="legend">本期已完成练习</span>'
+        legend = '<span class="legend">本期练习 · 当前已完成</span>'
     no_data = '<p class="empty">暂未积累足够的有效作答记录。</p>' if not rows else ""
     return f'<section class="card growth"><h2>学习变化与本期表现</h2>{legend}<div class="growth-grid"><div class="plot">{"".join(rows)}{no_data}<div class="axis"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><p class="small-note">{("前后选取相同学案与课型的完整练习。" if comparison["has_comparison"] else "尚无足够的可比记录；作答比例包含修改提交。")}</p></div><aside><h3>{"变化说明" if comparison["has_comparison"] else "本期观察"}</h3><p>{esc(report["growth_note"])}</p></aside></div></section>'
 
@@ -226,6 +228,12 @@ def build_html(bundle, report):
     knowledge = bundle["knowledge_mastery"]
     dims = bundle["radar_profile"]["dimensions"]
     totals = bundle["totals"]
+    first_correct = (
+        "待观察"
+        if any(a["report_evidence"].get("prior_context_complete", True) is not True for a in bundle["activities"])
+        else totals["first_correct"]
+    )
+    first_unit = "" if first_correct == "待观察" else "项"
     stats = "".join(
         f'<div class="knowledge-item"><i style="background:{COLORS[k]}"></i><span>{LABELS[k]}</span><b>{v}</b><span>项</span></div>'
         for k, v in knowledge["counts"].items()
@@ -249,12 +257,22 @@ def build_html(bundle, report):
         or f"{filters.get('from') or '累计'} — {filters.get('to') or '至今'}"
     )
     label = f"学生 {bundle['user_id']}"
+    usage_only = not bundle["activities"] and bundle.get("learning_usage") is not None
+    knowledge_section = f'''<div class="knowledge-grid"><section class="card knowledge"><h2>知识掌握情况</h2><div class="knowledge-body"><div class="donut">{donut(knowledge)}</div><div class="knowledge-list">{stats}</div></div><div class="focus"><h3>重点关注</h3><p>{esc(report["knowledge_focus"]["text"])}</p></div></section><section class="card abilities"><h2>数学思维能力</h2><div class="ability-body"><div class="radar">{radar(dims)}</div><div class="ability-list">{"".join(abilities)}</div></div></section></div>'''
+    if usage_only:
+        knowledge_section = '<section class="card suggestions"><h2>解题表现待观察</h2><p>本次只记录到闪卡使用，尚无对应练习证据，不计算数学思维分数。</p></section>'
+    growth_section = "" if usage_only else growth(bundle, report)
+    footer_label = "本期闪卡使用记录" if usage_only else "本期课堂表现评分"
+    kpi_html = f'''<div class="kpis"><div class="kpi"><div class="symbol">▤</div><label>当前已完成活动</label><strong>{totals["completed_activities"]}</strong><small>项 · 本期有记录</small></div><div class="kpi"><div class="symbol">✓</div><label>首次答对要点</label><strong>{first_correct}</strong><small>{first_unit}</small></div></div>'''
+    if usage_only:
+        events = bundle["learning_usage"]["query"].get("flashcards", {}).get("events", [])
+        kpi_html = f'<div class="kpis"><div class="kpi"><label>闪卡打开</label><strong>{len(events)}</strong><small>次</small></div><div class="kpi"><label>有记录的闪卡课程</label><strong>{len({event["flashcard_lesson_id"] for event in events})}</strong><small>套</small></div></div>'
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{label}数学学习成长报告</title><style>{CSS}</style></head><body class="responsive"><div class="report" id="report-root">
 <header><div class="brand-line"><div class="brand"><span class="brand-icon">✦</span>LinkSeed AI</div><span class="date">▦　{esc(period)}</span></div><h1>{label} 数学学习成长报告</h1></header>
-<section class="card summary"><div><h2>{esc(report["headline"])}</h2><p>{esc(report["summary"]["text"])}</p></div><div class="kpis"><div class="kpi"><div class="symbol">▤</div><label>完成学习活动</label><strong>{totals["completed_activities"]}</strong><small>项</small></div><div class="kpi"><div class="symbol">✓</div><label>首次答对要点</label><strong>{totals["first_correct"]}</strong><small>项</small></div></div></section>
-<div class="knowledge-grid"><section class="card knowledge"><h2>知识掌握情况</h2><div class="knowledge-body"><div class="donut">{donut(knowledge)}</div><div class="knowledge-list">{stats}</div></div><div class="focus"><h3>重点关注</h3><p>{esc(report["knowledge_focus"]["text"])}</p></div></section><section class="card abilities"><h2>数学思维能力</h2><div class="ability-body"><div class="radar">{radar(dims)}</div><div class="ability-list">{"".join(abilities)}</div></div></section></div>
-{growth(bundle, report)}
-<section class="card suggestions"><h2>下一阶段学习建议</h2><div class="suggestion-grid" style="grid-template-columns:repeat({len(report["suggestions"])},1fr)">{cards}</div></section><div class="footer">本期课堂表现评分 · 分数与首次答对仅依据可核实记录；证据不足标为待观察 · {esc(report.get("report_date", ""))}</div></div></body></html>"""
+<section class="card summary"><div><h2>{esc(report["headline"])}</h2><p>{esc(report["summary"]["text"])}</p></div>{kpi_html}</section>
+{knowledge_section}
+{growth_section}{usage_html(bundle.get("learning_usage"))}
+<section class="card suggestions"><h2>下一阶段学习建议</h2><div class="suggestion-grid" style="grid-template-columns:repeat({len(report["suggestions"])},1fr)">{cards}</div></section><div class="footer">{footer_label} · 分数与首次答对仅依据可核实记录；证据不足标为待观察 · {esc(report.get("report_date", ""))}</div></div></body></html>"""
 
 
 def build_appendix(bundle):
@@ -285,7 +303,7 @@ def build_appendix(bundle):
             f"<h3>{esc(item['name'])} · {item['label']}</h3><pre>{esc(json.dumps(item, ensure_ascii=False, indent=2))}</pre>"
         )
     parts.append(
-        "<h2>统计范围与可比性</h2><p>历史记录时间倒序时，无法可靠确认提示前后，相应课程不用于评分；活动完成统计仍保留。下列列表同时保留排除记录，方便核查。</p><pre>"
+        "<h2>统计范围与可比性</h2><p>完成活动数仅表示本期有学习记录、采集时已完成的活动，不能据此判断完成时间。历史记录时间倒序时，无法可靠确认提示前后，相应课程不用于评分；当前完成状态仍保留。下列列表同时保留排除记录，方便核查。</p><pre>"
         + esc(
             json.dumps(
                 {
@@ -304,6 +322,8 @@ def build_appendix(bundle):
     )
     for a in bundle["activities"]:
         parts.append(f"<h2>课程 {a['id']} · {esc(a.get('title') or '未命名练习')} · {a['status']}</h2>")
+        if a["report_evidence"].get("prior_context_complete", True) is not True:
+            parts.append("<p>查询期间未包含前序课堂记录，本活动不用于能力评分、首次答对统计或趋势比较；本期活动与提交计数仍保留。</p>")
         for key in ("messages", "judgments"):
             for row in a["report_evidence"][key]:
                 parts.append(
@@ -319,9 +339,12 @@ def main():
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--no-png", action="store_true")
     parser.add_argument("--no-pdf", action="store_true", help="Skip the default A4 PDF export")
+    parser.add_argument("--cli-cmd", default="linkseed")
     args = parser.parse_args()
     bundle = json.loads(Path(args.data).read_text(encoding="utf-8"))
     report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    if bundle.get("learning_usage") is not None:
+        validate_usage(bundle["learning_usage"], bundle["user_id"], parse_cli_command(args.cli_cmd), bundle["filters"])
     html = build_html(bundle, report)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -329,7 +352,7 @@ def main():
     html_path = out / f"{stem}.html"
     html_path.write_text(html, encoding="utf-8")
     (out / f"{stem}-证据附录.html").write_text(build_appendix(bundle), encoding="utf-8")
-    share = f"家长您好，这是孩子本期的数学学习成长报告。{report['headline']}。{report['summary']['text']}\n"
+    share = f"家长您好，这是孩子本期的数学学习成长报告。{report['headline']}。{report['summary']['text']}\n" + usage_share(bundle.get("learning_usage"))
     (out / f"{stem}-微信转发文案.txt").write_text(without_display_version(share) + "\n", encoding="utf-8")
     if not args.no_png and not render_png(
         html_path, out / f"{stem}.png", width=1120, scale=2

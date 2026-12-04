@@ -1,0 +1,4 @@
+interface:
+  display_name: "LinkSeed 班级与指定学生学情报告"
+  short_description: "按班级或学生集合分析学案与闪卡，生成周期趋势和可核查报告"
+  default_prompt: "使用 $linkseed-class-diagnosis-report 分析指定学习范围的群体使用情况并生成报告。"

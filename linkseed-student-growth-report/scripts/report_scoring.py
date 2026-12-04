@@ -150,6 +150,8 @@ def fingerprint(bundle):
         key: bundle.get(key)
         for key in ("schema_version", "user_id", "filters", "activities")
     }
+    if "learning_usage" in bundle:
+        payload["learning_usage"] = bundle["learning_usage"]
     return hashlib.sha256(
         json.dumps(
             payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -189,6 +191,7 @@ def eligible(activity, filters, *, include_microcourses=False):
     upper = boundary(filters.get("to"), upper=True)
     return (
         activity.get("status") == "completed"
+        and evidence.get("prior_context_complete", True) is True
         and (
             activity.get("plan_type") == "question"
             or (include_microcourses and activity.get("plan_type") == "knowledge")
@@ -265,7 +268,7 @@ def validate_observations(bundle, payload):
         is_expression = criterion.startswith("expression.")
         if not eligible(activity, bundle["filters"], include_microcourses=is_expression):
             raise ValueError(
-                f"Only completed, in-period activities eligible for this criterion can be scored: {cid}"
+                f"Only completed, in-period activities with complete prior context eligible for this criterion can be scored: {cid}"
             )
         index = evidence_index(activity)
         refs, help_refs = row.get("evidence_ids", []), row.get("help_evidence_ids", [])
@@ -586,6 +589,7 @@ def bundle_totals(activities, filters):
         )
         for a in activities
         if chronology_consistent(a)
+        and a["report_evidence"].get("prior_context_complete", True) is True
     ]
     active = [
         a
@@ -627,6 +631,8 @@ def growth_profile(bundle):
         "reason": "前后需要各有至少两次相同学案、相同课型的完整练习记录，才能比较变化。",
         "metrics": [],
     }
+    if bundle["filters"].get("granularity"):
+        return {**fallback, "reason": "自然周／月使用情况单独展示；不自动猜测前后比较分界。"}
     if not cut:
         return fallback
     split = boundary(cut)
