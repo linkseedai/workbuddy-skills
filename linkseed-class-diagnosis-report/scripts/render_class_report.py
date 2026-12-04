@@ -1158,6 +1158,9 @@ def main() -> int:
 
 if __name__ == "__main__":
     try:
+        if "--data" not in sys.argv and any(flag in sys.argv for flag in ("--help", "-h")):
+            from group_render import main as group_main
+            raise SystemExit(group_main())
         if "--data" in sys.argv:
             payload = json.loads(Path(sys.argv[sys.argv.index("--data") + 1]).read_text(encoding="utf-8"))
             if payload.get("schema_version") == "group-learning-bundle-v1":

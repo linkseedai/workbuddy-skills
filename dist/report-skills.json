@@ -31,21 +31,21 @@
       "name": "linkseed-class-diagnosis-report",
       "version": "2.3.0",
       "archive": "linkseed-class-diagnosis-report.zip",
-      "sha256": "3a242d2ccafce2cbc1d67387f44bfd3173b63f97e75199aef4ffbe50082112c6",
+      "sha256": "0222e6b06835aee2ca6f92e29d0012ace34d1e88c59c16ffa7640d531f6200af",
       "files": {
-        "SKILL.md": "a182d3088c66f21660cdc07ddfbbccc974ae4f5143b065a3f449267ce6cf1eb6",
+        "SKILL.md": "b42bfcde5746df2366081f254a8f39be7bc4147c8a41450f4df645449240b6bb",
         "agents/openai.yaml": "df34fd3f318e8699369580041585fbc02b127bcae2f02e888f940b5777aad3f5",
         "references/class-report-schema.md": "a30a0425d1dd00ceb611de4ef0fdfe9b091ce2c60af7a7b8d71f9c9b6205cc1a",
         "scripts/cli_command.py": "a007d5ca397a48cbbb0dab11a18c97d85af08519f9d9bc785bb0b88f1d9c7729",
         "scripts/fetch_class_data.py": "4bd936d3f4485b4af1050d2dbd252d203bd751f91858b3617e6080ea802984bf",
         "scripts/group_query.py": "206fdcbb2e767d88df71e1e367952729238c97f03f5b5a8f3a5976cd598cf16d",
         "scripts/group_render.py": "16617ab47d7eeef79d821efe3059044e1784a841c8505aca6609836693b0d495",
-        "scripts/render_class_report.py": "1f5f759ac0f7cbf82e9c313c6a7dd0577ac4c21ace21401f60b36c2d7d64f236",
+        "scripts/render_class_report.py": "080177eab6d6f0ab24285881d6832926497ec1e1babf829c5b8d6783770d89cf",
         "scripts/report_pdf.py": "da4773b9b19fb222cd97e487815e7dd0359305b1a8b5710127ff304fcafcbc8b"
       }
     }
   ],
-  "suite_sha256": "04e10b224ee80de0b2961bab380d2e90da78fbf130a62960a652d0641a466912",
-  "connector_sha256": "8fe19fd3a764dd4d807ad10074007ead320f3459604a87eda6631f8a5653acf7",
-  "skills_tar_sha256": "61bc31ad3b90b911296a146decc10c155f6ac49f9b9f46ac6802f73e2cd02f07"
+  "suite_sha256": "a33b36c39272983394f57bf719d8167e00dd3428a80bd9f0cff7b75663159f3d",
+  "connector_sha256": "b478582ea385f2b39e77c5f339ee724da9c00180fb35ac6976a0d035bdee32fd",
+  "skills_tar_sha256": "403cd76fddec7711f1085493da166d4106fef8d9af41748129df712093538e26"
 }
