@@ -6,9 +6,9 @@
       "name": "linkseed-student-growth-report",
       "version": "3.1.0",
       "archive": "linkseed-student-growth-report.zip",
-      "sha256": "1dcc828a454431aa5d7b8597a93630bdd40b3152ec9f3e5c1ce4499aec563121",
+      "sha256": "a6760234ab7ee75b4422d5def2bb86665a587a7ee15335a204671710f73cc7f6",
       "files": {
-        "SKILL.md": "9970317c0aa8b411c287d32f653f3ef3e0d5edb5b46f16688f0524ccca98ecf9",
+        "SKILL.md": "949337c75896d869fea5bf348854320a4c6c205a19125296e4342df5df2ce482",
         "agents/openai.yaml": "f74272e25ab74c0afda66368bb4450bbacd86c4e6cd73cf50c5f1533fe3b164f",
         "references/report-schema-v2.md": "d943d2f952ba5c356e2f2a462d2bc7d56bb09145b6ffc7214d7469c1397fcbe1",
         "references/report-schema.md": "993c7306f387fbf511e5f69f82edad8217c716ea810002531cdb040e83230a38",
@@ -31,9 +31,9 @@
       "name": "linkseed-class-diagnosis-report",
       "version": "2.3.0",
       "archive": "linkseed-class-diagnosis-report.zip",
-      "sha256": "0222e6b06835aee2ca6f92e29d0012ace34d1e88c59c16ffa7640d531f6200af",
+      "sha256": "5e0e99710f8e03ee39a1258f65536fdaafb9d40cb8e96aca57656c0e42ca3bbe",
       "files": {
-        "SKILL.md": "b42bfcde5746df2366081f254a8f39be7bc4147c8a41450f4df645449240b6bb",
+        "SKILL.md": "5bc38e2e77124dc782a819f55fbc008100c64211322c332b68c9f55669b4ebcb",
         "agents/openai.yaml": "df34fd3f318e8699369580041585fbc02b127bcae2f02e888f940b5777aad3f5",
         "references/class-report-schema.md": "a30a0425d1dd00ceb611de4ef0fdfe9b091ce2c60af7a7b8d71f9c9b6205cc1a",
         "scripts/cli_command.py": "a007d5ca397a48cbbb0dab11a18c97d85af08519f9d9bc785bb0b88f1d9c7729",
@@ -45,7 +45,7 @@
       }
     }
   ],
-  "suite_sha256": "a33b36c39272983394f57bf719d8167e00dd3428a80bd9f0cff7b75663159f3d",
-  "connector_sha256": "b478582ea385f2b39e77c5f339ee724da9c00180fb35ac6976a0d035bdee32fd",
-  "skills_tar_sha256": "403cd76fddec7711f1085493da166d4106fef8d9af41748129df712093538e26"
+  "suite_sha256": "b1630215aab8d2e462939f6993dbb148e6af8bf126dfac19b70df4103951e8ce",
+  "connector_sha256": "e82ab95cc7891d8e58b895821aa8c9206358a3cc5cefcc3e8df533c2fe2174e7",
+  "skills_tar_sha256": "924db050c677b1f18680f4e1f6c9ad9312fe6cd53a13ecee627f2942554d0123"
 }
