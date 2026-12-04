@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 from render_class_report import find_browser
 
@@ -50,6 +50,8 @@ def render_pdf(html_path: Path, pdf_path: Path, *, width: int = 1120) -> bool:
             printed = printed.replace("</head>", print_styles(width) + "</head>", 1)
             source.write_text(printed, encoding="utf-8")
             produced = folder / "report.pdf"
+            # Retain browser-owned cache in OS temp; do not bulk-delete it during export.
+            profile = Path(mkdtemp(prefix="linkseed-report-browser-"))
             result = subprocess.run(
                 [
                     browser,
@@ -58,7 +60,7 @@ def render_pdf(html_path: Path, pdf_path: Path, *, width: int = 1120) -> bool:
                     "--no-sandbox",
                     "--no-pdf-header-footer",
                     "--virtual-time-budget=3000",
-                    f"--user-data-dir={folder / 'browser-profile'}",
+                    f"--user-data-dir={profile}",
                     f"--print-to-pdf={produced}",
                     source.as_uri(),
                 ],
