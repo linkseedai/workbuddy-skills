@@ -1058,7 +1058,7 @@ def render_png(html_path: Path, png_path: Path, width: int = 1180, scale: int = 
     )
     probe_path = html_path.with_suffix(".probe.html")
     probe_path.write_text(raw_html.replace("</body>", probe, 1), encoding="utf-8")
-    height = 2600
+    height = None
     try:
         dom_proc = subprocess.run(
             [
@@ -1082,12 +1082,18 @@ def render_png(html_path: Path, png_path: Path, width: int = 1180, scale: int = 
         if idx != -1:
             end = dom_proc.stdout.find('"', idx + len(marker))
             parsed = int(dom_proc.stdout[idx + len(marker) : end])
-            if 400 <= parsed <= 14000:
-                height = parsed + 4
+            if not 1 <= parsed <= 14000:
+                print("PNG report is too tall; export PDF or split the report into smaller scopes.", file=sys.stderr)
+                return False
+            height = parsed + 4
     except Exception as exc:
         print(f"Warning: height measurement fallback ({exc})", file=sys.stderr)
     finally:
         probe_path.unlink(missing_ok=True)
+
+    if height is None:
+        print("PNG height could not be measured; refusing a potentially cropped image.", file=sys.stderr)
+        return False
 
     proc = subprocess.run(
         [
@@ -1151,4 +1157,16 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        if "--data" not in sys.argv and any(flag in sys.argv for flag in ("--help", "-h")):
+            from group_render import main as group_main
+            raise SystemExit(group_main())
+        if "--data" in sys.argv:
+            payload = json.loads(Path(sys.argv[sys.argv.index("--data") + 1]).read_text(encoding="utf-8"))
+            if payload.get("schema_version") == "group-learning-bundle-v1":
+                from group_render import main as group_main
+                raise SystemExit(group_main())
+        raise SystemExit(main())
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
+        print(f"Group export failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)

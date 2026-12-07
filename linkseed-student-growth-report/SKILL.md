@@ -2,33 +2,56 @@
 name: linkseed-student-growth-report
 description: 通过 LinkSeed CLI 生成个人数学学习报告，基于原始课堂证据计算五维百分制评分，输出家长PDF、长图、HTML、转发文案和独立证据附录。适用于单个学生的阶段学习复盘及报告导出。
 metadata:
-  version: "3.0.4"
+  version: "3.1.0"
 ---
 
-# LinkSeed 个人数学学习报告 V3
+# LinkSeed 个人数学学习报告
 
 让家长快速知道孩子会什么、需要补什么、下次怎么练。主图采用紫色紧凑布局：总体表现、知识与能力、本期表现或可比变化、最多三条建议。
 
 ## 取数
 
+`<skill_root>` 是本 SKILL.md 所在目录的绝对路径。用绝对脚本路径执行，产物写到用户工作区或指定目录。以下命令中的 `<skill_root>` 必须替换为该目录，不依赖当前工作目录。先检查 `linkseed learning query --help` 与 `linkseed learning report --help`。
+
+能力检查失败时停止本次报告。最终回应写明“本次未完成”、实际缺少的能力，以及明确的升级动作：缺命令或参数时说明“需要升级 LinkSeed CLI 后再重试”；命令存在但接口缺少所需能力时说明“需要更新后端服务后再重试”。保留原始错误，不能只贴“不识别命令”让使用者推断下一步，也不换旧模板冒充成功。
+
 先检查 `linkseed auth whoami --json`。未登录时按 CLI 登录说明完成身份认证，不从数据库或配置文件复制凭证。
 
+普通用户明确请求其他学生时，说明当前账号只能查看本人。读取指定用户或活动出现403/404时，保留错误并说明“当前账号无法读取该记录，可能无权限或ID不可用”，请用户确认后再继续；不能据404断言后台不存在该记录，也不反复换接口探测或自行换活动替代。
+
 ```bash
-python scripts/fetch_student_data.py --user-id 9 --from 2026-10-01 --to 2026-11-25 --out out/evidence.json
+python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-25 --out out/evidence.json
 ```
 
-日期按上海时区实际作答时间筛选，`--to` 的日期包含当天。`--split-date` 可指定比较分界。CLI 未在 PATH 时传 `--cli-cmd "uv run --frozen --project linkseed-api/cli linkseed"`。
+日期按上海时区实际行为时间筛选，`--to` 包含当天。按周或月时，确认颗粒度并传 `--granularity week` 或 `--granularity month`，需要显式 from/to；不猜分界日。旧 `--split-date` 会给出迁移说明，不能用它替代周/月。
+
+比较学习量前，逐对核对 CLI 的 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件记录覆盖均为 complete。完整周期的学案活动或消息数即使为0仍有效，不能只统计有记录的周期。不完整周期只列实际数值和覆盖天数，不称为可比。有效完整周期不足两段时，结论写“本期记录可列出，暂不能比较学习量变化”。
+
+```bash
+python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-30 --granularity month --out out/evidence.json
+python "<skill_root>/scripts/fetch_student_data.py" --flashcard-lesson-ids 20,21 --out out/flashcards.json
+```
+
+`--flashcard-lesson-ids` 指一个或多个整套闪卡内容，不是单卡或事件ID。只选闪卡不额外采集学案，只选学案/活动不额外采集闪卡，只给时间则联合采集；可同时指定两类内容并分别筛选。`learning_usage` 保留实际CLI查询与周期分析，默认只读；闪卡打开不参与五维或知识掌握评分。只有闪卡时，学案能力待观察仍可导出，正文应写使用事实而非能力判断。
+
+先确认要分析的学生与课程范围。普通用户仅查本人；管理员可指定一个学生。用户只说“生成报告”且未说明期间或明确课程时，先澄清，不默认读取全部历史。角色以 `whoami` 与服务端校验为准，不按“学生／老师”的自称判断。
+
+指定内容或活动时使用现有采集入口的 `--learning-plan-ids 123,456` 与 `--activity-ids 21,22`，支持单个或多个；前者是学案内容，后者是学生的一次学习。可与 `--from`、`--to` 同时使用，同类列表取并集、不同条件取交集。按 ID 查询也受一年上限约束；不能用关键词认定同一门课。
+
+取数返回跨度超过一年时，停止本次报告，说明上限并请用户选择明确的 from/to；收到选择后再重新查询。等待期间保留失败记录，不自行改日期、拆多个时间窗拼接，或换详情接口凑出超过一年的同一份报告。
+
+闪卡、周期及仅时间请求通过 `learning query` 精确采集，周期用 `learning report` 复算；原有仅学案精确请求仍可通过 `activities list` 查询；详情用 `activities show <id> --report-evidence` 及同一 from/to 读取。日期按上海时区解释，to 包含当天，from/to 必须成对，最多连续十二个日历月。完整翻页；返回其他用户、学案或活动时停止，不将错误数据交给评分器。服务器缺少 `activity-query-v1` 能力标记时明确要求更新后端，不回退为宽范围查询。
 
 服务器须支持 `activities show <id> --report-evidence --json`。缺少该能力就停止并说明需要更新服务器，不用旧汇总数假装原始证据。
 
-默认只读。`--fill-missing`、`--refresh-missing-signals` 会写课程点评，只在用户要求补齐点评时使用；V3评分不依赖补写旧点评。不自动派课。
+默认只读，不自动补点评或派课。原始证据评分不依赖补写旧点评；用户明确另行要求写操作时，按对应CLI权限与授权边界处理。
 
 ## 提取观察与计算分数
 
 阅读 [评分与引用规范](references/scoring-rubric.md)。检查每节已完成练习的原始作答、判决、先前提示和需要时的手写图片，以及已完成微课中的口述或文字解释，编写 `observations.json`。微课只用于表达与说理，不能据此判断独立解题或知识掌握。不能从旧点评或四档等级直接推算百分制。
 
 ```bash
-python scripts/compile_report.py --data out/evidence.json --observations out/observations.json --out out/bundle.json
+python "<skill_root>/scripts/compile_report.py" --data out/evidence.json --observations out/observations.json --out out/bundle.json
 ```
 
 模型只识别行为，程序计算100/50/0及均值。每课每观察点只能有一条；缺证据不计分。表达与说理只评“解释理由、完整回答”，两项等权；允许符合年龄的简短口语，不要求复述整道题。其余四维仍各三个观察点。
@@ -39,9 +62,9 @@ python scripts/compile_report.py --data out/evidence.json --observations out/obs
 
 消息编号与实际时间有倒序的历史记录不用于评分和首次作答统计，完成活动次数仍保留。不能修补数据库时间来凑齐评分。老师称赞“已验算”而草稿没有对应算式时，以真实草稿为准。局部图片不能证明完整草稿已验算。
 
-后端源码环境另提供 `scripts/annotate_student_report.py --data <证据文件> --out-dir <目录>`，使用已注册的模型抽取观察、保存逐课缓存，不写数据库。独立ZIP环境由当前助手按同一规范提取，不要求安装后端依赖。
+由当前助手按同一规范提取并核对观察，不要求安装后端依赖。
 
-已有复核后的练习观察时，可用 `--microcourses-only` 单独生成微课补充文件，再复核并合并其中expression两项；不要覆盖原来的练习观察。
+已有复核后的练习观察时，由当前助手从同一证据快照中单独提取微课的 `expression.reason` 和 `expression.response`，保存为补充观察文件。复核后合并到原 `observations.json`，保留练习记录及同一 `evidence_fingerprint`，确保每活动每观察点仅一条，再运行 `compile_report.py` 校验。
 
 ## 写家长报告并导出
 
@@ -50,10 +73,10 @@ python scripts/compile_report.py --data out/evidence.json --observations out/obs
 “待观察”只代表尚未满足给分条件。有口述证据时仍要写出孩子实际说清了什么，再说明缺少的观察，不能笼统写成“没有表达记录”。
 
 ```bash
-python scripts/render_report.py --data out/bundle.json --report out/report.json --out-dir out
+python "<skill_root>/scripts/render_report.py" --data out/bundle.json --report out/report.json --out-dir out
 ```
 
-默认输出PDF、HTML、2×PNG、微信转发文案和证据附录HTML。PDF直接从同一份HTML打印，保留中文文本和矢量图表，使用A4纸张；常规报告一页，增加模块后按版面自动分页。导出需要本机Chrome或Edge，与PNG共用浏览器环境，不额外安装PDF Python库。
+默认输出PDF、HTML、2×PNG、微信转发文案和证据附录HTML。附带闪卡/周月数据时在独立模块展示，导出时重新核对CLI分析，不能改其中数字；CLI不在PATH时向取数和渲染均传 `--cli-cmd`。PDF直接从同一份HTML打印，保留中文文本和矢量图表，使用A4纸张；常规报告一页，增加模块后按版面自动分页。导出需要本机Chrome或Edge，与PNG共用浏览器环境，不额外安装PDF Python库。
 
 只需PDF时加 `--no-png`；只需HTML和PNG时加 `--no-pdf`；只需HTML及文案时两个选项都加。数字和图表只能来自已编译数据，渲染前会复算。任一未跳过的导出失败都返回非零；旧PDF不会被当成本次成功结果。
 
@@ -64,3 +87,9 @@ python scripts/render_report.py --data out/bundle.json --report out/report.json 
 ## 历史兼容
 
 V2输入仍走历史渲染器；需要旧采集流程时显式加 `--legacy-v2`。旧字段见 [V2字段规范](references/report-schema-v2.md)。V2档位不转成V3分数，历史文件不覆盖。
+
+活动的完成状态以采集时为准。期间有记录且当前已完成的活动，不能写成在该期间完成；没有历史快照时，主图、正文和转发文案统一使用“本期有记录、当前已完成”的口径。
+
+当活动report_evidence.prior_context_complete为false，表示查询期之前还有课堂记录未纳入。该活动仅保留期间活动与提交计数，不编写任何非unknown评分观察、不认定首次答对，也不参与前后比较；报告说明记录不足，不能把先前提示或揭晓当成从未发生。
+
+采集期间如提示“Activity list changed while paging”，表示活动列表发生变化或分页重复。停止当前报告并重新取数；不得把重复项静默删掉后继续，因为同时可能漏掉其他活动。持续发生时告知使用者，不能以部分结果宣称完整报告。

@@ -20,12 +20,14 @@ from report_scoring import (
     score_dimensions,
     validate_observations,
 )
-from render_v3 import main as render_main, validate_report, build_appendix
+from render_v3 import main as render_main, validate_report, build_appendix, build_html
 from render_report_v2 import report_filename, without_display_version
 from report_pdf import render_pdf
 
+JsonDict = dict[str, object]
 
-def course(cid, day="2026-11-01", plan=None):
+
+def course(cid: int, day: str="2026-11-01", plan: int | None=None) -> JsonDict:
     mid = cid * 10
     return {
         "id": cid,
@@ -72,8 +74,8 @@ def course(cid, day="2026-11-01", plan=None):
 
 
 def observation(
-    cid, criterion="computation.formula", outcome="independent", points=None
-):
+    cid: int, criterion: str="computation.formula", outcome: str="independent", points: list[str] | None=None
+) -> JsonDict:
     return {
         "course_id": cid,
         "criterion": criterion,
@@ -86,7 +88,7 @@ def observation(
     }
 
 
-def bundle(activities=None):
+def bundle(activities: list[JsonDict] | None=None) -> JsonDict:
     return {
         "schema_version": SCHEMA_VERSION,
         "user_id": 9,
@@ -95,7 +97,7 @@ def bundle(activities=None):
     }
 
 
-def payload(b, rows):
+def payload(b: JsonDict, rows: list[JsonDict]) -> JsonDict:
     return {
         "schema_version": "report-observations-v3",
         "evidence_fingerprint": fingerprint(b),
@@ -104,7 +106,7 @@ def payload(b, rows):
     }
 
 
-def spoken_course(cid, *, microcourse=True):
+def spoken_course(cid: int, *, microcourse: bool=True) -> JsonDict:
     activity = course(cid)
     activity["plan_type"] = "knowledge" if microcourse else "question"
     message = activity["report_evidence"]["messages"][-1]
@@ -113,7 +115,7 @@ def spoken_course(cid, *, microcourse=True):
     return activity
 
 
-def spoken_observation(cid, criterion="expression.reason", outcome="independent"):
+def spoken_observation(cid: int, criterion: str="expression.reason", outcome: str="independent") -> JsonDict:
     row = observation(cid, criterion, outcome)
     row["quote"] = "因为每份一样多"
     row["summary"] = "用自己的话说明每份数量相等。"
@@ -121,7 +123,7 @@ def spoken_observation(cid, criterion="expression.reason", outcome="independent"
 
 
 class ScoringTests(unittest.TestCase):
-    def test_microcourse_oral_evidence_survives_without_inventing_a_score(self):
+    def test_microcourse_oral_evidence_survives_without_inventing_a_score(self) -> None:
         b = bundle([spoken_course(1), spoken_course(2)])
         rows = [spoken_observation(cid) for cid in (1, 2)]
         result = compile_bundle(b, payload(b, rows))
@@ -134,7 +136,7 @@ class ScoringTests(unittest.TestCase):
         one_course = compile_bundle(b, payload(b, all_points))
         self.assertIsNone(one_course["radar_profile"]["dimensions"][3]["score"])
 
-    def test_microcourse_and_practice_can_together_cover_expression(self):
+    def test_microcourse_and_practice_can_together_cover_expression(self) -> None:
         b = bundle([spoken_course(1), spoken_course(2, microcourse=False)])
         rows = [spoken_observation(cid, f"expression.{key}") for cid in (1, 2) for key in ("reason", "response")]
         rows[0]["outcome"] = "guided"
@@ -144,12 +146,12 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(expression["score"], 88)
         self.assertEqual([point["key"] for point in expression["criteria"]], ["expression.reason", "expression.response"])
 
-    def test_removed_expression_criterion_requires_explicit_migration(self):
+    def test_removed_expression_criterion_requires_explicit_migration(self) -> None:
         b = bundle([spoken_course(1)])
         with self.assertRaisesRegex(ValueError, "Invalid course / criterion / outcome"):
             validate_observations(b, payload(b, [spoken_observation(1, "expression.steps")]))
 
-    def test_microcourse_expression_does_not_change_other_scores_or_mastery(self):
+    def test_microcourse_expression_does_not_change_other_scores_or_mastery(self) -> None:
         b = bundle([course(1), course(2), spoken_course(3)])
         rows = [observation(cid, f"computation.{key}") for cid in (1, 2) for key in ("formula", "arithmetic", "answer")]
         before = compile_bundle(b, payload(b, rows))
@@ -162,7 +164,7 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(before["radar_profile"]["dimensions"][index], after["radar_profile"]["dimensions"][index])
         self.assertEqual(after["observations"][-1]["knowledge_points"], [])
 
-    def test_microcourse_still_requires_completion_period_and_chronology(self):
+    def test_microcourse_still_requires_completion_period_and_chronology(self) -> None:
         for field, value in (("status", "in_progress"), ("plan_type", "other")):
             b = bundle([spoken_course(1)])
             b["activities"][0][field] = value
@@ -182,19 +184,19 @@ class ScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "completed"):
             validate_observations(b, payload(b, [observation(1)]))
 
-    def test_handwriting_and_navigation_cannot_prove_expression(self):
+    def test_handwriting_and_navigation_cannot_prove_expression(self) -> None:
         for text in ("（手写提交）", "下一步"):
             b = bundle([spoken_course(1)])
             b["activities"][0]["report_evidence"]["messages"][-1]["student_text"] = text
             with self.assertRaisesRegex(ValueError, "spoken or written"):
                 validate_observations(b, payload(b, [spoken_observation(1)]))
 
-    def test_expression_guidance_does_not_overrule_independent_core_solving(self):
+    def test_expression_guidance_does_not_overrule_independent_core_solving(self) -> None:
         b = bundle([spoken_course(1, microcourse=False)])
         rows = [spoken_observation(1, outcome="guided"), spoken_observation(1, "independence_verify.autonomy")]
         self.assertEqual(len(validate_observations(b, payload(b, rows))), 2)
 
-    def test_two_courses_and_all_three_criteria_are_required(self):
+    def test_two_courses_and_all_three_criteria_are_required(self) -> None:
         rows = [
             observation(cid, f"computation.{key}")
             for cid in (1, 2)
@@ -208,7 +210,7 @@ class ScoringTests(unittest.TestCase):
             )[2]["score"]
         )
 
-    def test_equal_criterion_weight_and_half_up(self):
+    def test_equal_criterion_weight_and_half_up(self) -> None:
         rows = [
             observation(1, "computation.formula"),
             observation(2, "computation.formula"),
@@ -219,13 +221,13 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(rounded(Fraction(149, 2)), 75)
         self.assertEqual(rounded((Fraction(15, 29) - Fraction(11, 15)) * 100), -22)
 
-    def test_retries_and_duplicate_observations_are_rejected(self):
+    def test_retries_and_duplicate_observations_are_rejected(self) -> None:
         b = bundle()
         o = observation(1)
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             validate_observations(b, payload(b, [o, o]))
 
-    def test_unknown_and_zero_evidence_never_become_zero_or_mastered(self):
+    def test_unknown_and_zero_evidence_never_become_zero_or_mastered(self) -> None:
         b = bundle()
         result = compile_bundle(b, payload(b, []))
         self.assertTrue(
@@ -234,7 +236,7 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["knowledge_mastery"]["counts"]["mastered"], 0)
         self.assertEqual(result["knowledge_mastery"]["counts"]["unknown"], 2)
 
-    def test_guidance_needs_real_preceding_teacher_source(self):
+    def test_guidance_needs_real_preceding_teacher_source(self) -> None:
         b = bundle()
         o = observation(1, outcome="guided")
         o["help_evidence_ids"] = []
@@ -246,14 +248,14 @@ class ScoringTests(unittest.TestCase):
         o["help_evidence_ids"] = ["m:10"]
         self.assertEqual(len(validate_observations(b, payload(b, [o]))), 1)
 
-    def test_independent_cannot_include_hint(self):
+    def test_independent_cannot_include_hint(self) -> None:
         b = bundle()
         o = observation(1)
         o["help_evidence_ids"] = ["m:10"]
         with self.assertRaisesRegex(ValueError, "Independent"):
             validate_observations(b, payload(b, [o]))
 
-    def test_wrong_or_invented_citations_and_quotes_fail(self):
+    def test_wrong_or_invented_citations_and_quotes_fail(self) -> None:
         b = bundle()
         o = observation(1)
         o["quote"] = "模型编造的说法"
@@ -264,7 +266,7 @@ class ScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown"):
             validate_observations(b, payload(b, [o]))
 
-    def test_revealed_target_cannot_gain_positive_credit(self):
+    def test_revealed_target_cannot_gain_positive_credit(self) -> None:
         b = bundle()
         reveal = deepcopy(b["activities"][0]["report_evidence"]["judgments"][0])
         reveal.update(evidence_id="j:999", disposition="revealed")
@@ -272,7 +274,7 @@ class ScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "revealed answer"):
             validate_observations(b, payload(b, [observation(1)]))
 
-    def test_completion_boundary_and_microcourses(self):
+    def test_completion_boundary_and_microcourses(self) -> None:
         for field, value in (("status", "in_progress"), ("plan_type", "knowledge")):
             b = bundle()
             b["activities"][0][field] = value
@@ -282,7 +284,7 @@ class ScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "completed"):
             validate_observations(b, payload(b, [observation(1)]))
 
-    def test_inconsistent_timestamps_cannot_create_independent_scores(self):
+    def test_inconsistent_timestamps_cannot_create_independent_scores(self) -> None:
         b = bundle()
         b["activities"][0]["report_evidence"]["messages"][0]["observed_at"] = (
             "2026-11-01T03:00:00Z"
@@ -294,7 +296,7 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["totals"]["completed_activities"], 2)
         self.assertEqual(result["totals"]["first_correct"], 1)
 
-    def test_knowledge_needs_two_different_exercises(self):
+    def test_knowledge_needs_two_different_exercises(self) -> None:
         b = bundle([course(1, plan=10), course(2, plan=10)])
         rows = [
             observation(cid, f"modeling.{key}", points=["份数法与线段图"])
@@ -309,26 +311,26 @@ class ScoringTests(unittest.TestCase):
             knowledge_profile(b["activities"], rows)["counts"]["mastered"], 1
         )
 
-    def test_calculation_cannot_prove_verification(self):
+    def test_calculation_cannot_prove_verification(self) -> None:
         b = bundle()
         o = observation(1, points=["总量与关系检验"])
         with self.assertRaisesRegex(ValueError, "verification"):
             validate_observations(b, payload(b, [o]))
 
-    def test_two_isolated_steps_cannot_prove_whole_knowledge_mastery(self):
+    def test_two_isolated_steps_cannot_prove_whole_knowledge_mastery(self) -> None:
         b = bundle()
         rows = [observation(cid, "modeling.correspondence", points=["份数法与线段图"]) for cid in (1, 2)]
         rows = validate_observations(b, payload(b, rows))
         self.assertEqual(knowledge_profile(b["activities"], rows)["counts"]["mastered"], 0)
 
-    def test_stale_fingerprint_is_rejected(self):
+    def test_stale_fingerprint_is_rejected(self) -> None:
         b = bundle()
         p = payload(b, [observation(1)])
         b["activities"][0]["status"] = "in_progress"
         with self.assertRaisesRegex(ValueError, "snapshot changed"):
             validate_observations(b, p)
 
-    def test_comparison_requires_matched_completed_practice(self):
+    def test_comparison_requires_matched_completed_practice(self) -> None:
         b = bundle(
             [
                 course(1, "2026-10-01", 10),
@@ -344,13 +346,59 @@ class ScoringTests(unittest.TestCase):
         b["activities"][3]["learning_plan_id"] = 99
         self.assertFalse(growth_profile(b)["has_comparison"])
 
-    def test_wrong_schema_cannot_enter_v3_scoring(self):
+    def test_wrong_schema_cannot_enter_v3_scoring(self) -> None:
         b = bundle()
         b["schema_version"] = "student-bundle-v2"
         with self.assertRaisesRegex(ValueError, "V3"):
             compile_bundle(b, payload(b, []))
 
-    def test_modified_scores_and_invalid_prose_cannot_render(self):
+    def test_truncated_prior_context_cannot_earn_credit_or_first_attempt_statistics(self) -> None:
+        activity = course(1)
+        activity["report_evidence"]["prior_context_complete"] = False
+        b = bundle([activity])
+        for outcome in ("independent", "guided"):
+            with self.assertRaisesRegex(ValueError, "prior context"):
+                validate_observations(b, payload(b, [observation(1, outcome=outcome)]))
+        compiled = compile_bundle(b, payload(b, []))
+        self.assertEqual(compiled["totals"]["total_activities"], 1)
+        self.assertEqual(compiled["totals"]["completed_activities"], 1)
+        self.assertEqual(compiled["totals"]["submissions"], 1)
+        self.assertEqual(compiled["totals"]["correct"], 1)
+        self.assertEqual(compiled["totals"]["first_correct"], 0)
+        self.assertEqual(compiled["totals"]["targets"], 0)
+        self.assertEqual(compiled["current_performance"], [])
+        self.assertFalse(compiled["growth_comparison"]["has_comparison"])
+        self.assertTrue(all(d["score"] is None for d in compiled["radar_profile"]["dimensions"]))
+
+    def test_historical_period_does_not_claim_current_status_is_period_completion(self) -> None:
+        activity = course(1, day="2026-11-15")
+        activity["date_updated"] = "2026-12-01T01:00:00Z"
+        b = bundle([activity])
+        b["filters"] = {"from": "2026-11-01", "to": "2026-11-30"}
+        compiled = compile_bundle(b, payload(b, []))
+        report = {
+            "schema_version": "student-report-v3",
+            "evidence_fingerprint": fingerprint(b),
+            "headline": "本期记录仍需积累",
+            "summary": {"text": "本期有学习记录，完成状态以采集时为准。"},
+            "knowledge_focus": {"text": "继续观察实际运用。"},
+            "abilities": {d["key"]: {"text": "尚需积累对应记录。"} for d in compiled["radar_profile"]["dimensions"]},
+            "growth_note": "缺少可比记录。",
+            "suggestions": [{"title": "保留作答", "text": "先完成一次练习并保留草稿。"}],
+        }
+        html = build_html(compiled, report)
+        self.assertEqual(compiled["totals"]["completed_activities"], 1)
+        self.assertIn("当前已完成活动", html)
+        self.assertIn("本期有记录", html)
+        self.assertNotIn("<label>完成学习活动</label>", html)
+        self.assertNotIn("本期已完成练习", html)
+        self.assertIn("不能据此判断完成时间", build_appendix(compiled))
+        activity["report_evidence"]["prior_context_complete"] = False
+        compiled = compile_bundle(b, payload(b, []))
+        report["evidence_fingerprint"] = fingerprint(b)
+        self.assertIn("<label>首次答对要点</label><strong>待观察</strong>", build_html(compiled, report))
+
+    def test_modified_scores_and_invalid_prose_cannot_render(self) -> None:
         b = bundle()
         compiled = compile_bundle(b, payload(b, []))
         report = {
@@ -412,14 +460,14 @@ class ScoringTests(unittest.TestCase):
 
 
 class PdfExportTests(unittest.TestCase):
-    def test_missing_browser_is_a_failure(self):
+    def test_missing_browser_is_a_failure(self) -> None:
         with TemporaryDirectory() as temporary:
             output = Path(temporary) / "report.pdf"
             with patch("report_pdf.find_browser", return_value=None):
                 self.assertFalse(render_pdf(Path(temporary) / "report.html", output))
             self.assertFalse(output.exists())
 
-    def test_old_pdf_cannot_hide_missing_new_output(self):
+    def test_old_pdf_cannot_hide_missing_new_output(self) -> None:
         with TemporaryDirectory() as temporary:
             folder = Path(temporary)
             source, output = folder / "report.html", folder / "report.pdf"
@@ -431,14 +479,14 @@ class PdfExportTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), b"old report")
             self.assertEqual(sorted(p.name for p in folder.iterdir()), ["report.html", "report.pdf"])
 
-    def test_timeout_and_invalid_browser_output_fail_without_replacing_pdf(self):
+    def test_timeout_and_invalid_browser_output_fail_without_replacing_pdf(self) -> None:
         with TemporaryDirectory() as temporary:
             folder = Path(temporary)
             source, output = folder / "report.html", folder / "report.pdf"
             source.write_text("<html><head></head><body>report</body></html>", encoding="utf-8")
             output.write_bytes(b"old report")
 
-            def invalid_output(command, **kwargs):
+            def invalid_output(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
                 path = next(arg.split("=", 1)[1] for arg in command if arg.startswith("--print-to-pdf="))
                 Path(path).write_bytes(b"incomplete browser output")
                 return subprocess.CompletedProcess(command, 0, "", "")
@@ -448,7 +496,7 @@ class PdfExportTests(unittest.TestCase):
                     self.assertFalse(render_pdf(source, output))
                 self.assertEqual(output.read_bytes(), b"old report")
 
-    def test_success_preserves_html_and_relative_assets(self):
+    def test_success_preserves_html_and_relative_assets(self) -> None:
         with TemporaryDirectory() as temporary:
             folder = Path(temporary)
             source, output = folder / "中文 report.html", folder / "中文 report.pdf"
@@ -456,7 +504,7 @@ class PdfExportTests(unittest.TestCase):
             source.write_text(raw, encoding="utf-8")
             produced = b"%PDF-1.7\nverified browser output\n%%EOF\n"
 
-            def success(command, **kwargs):
+            def success(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
                 temporary_source = next(folder.glob(".linkseed-pdf-*/report.html"))
                 content = temporary_source.read_text(encoding="utf-8")
                 self.assertIn(source.as_uri(), content)

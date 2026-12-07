@@ -35,7 +35,7 @@ case "${1:-}" in
   *)            printf '未知参数：%s\n' "$1" >&2; exit 2 ;;
 esac
 
-SKILLS=(linkseed-student-growth-report linkseed-class-diagnosis-report linkseed-team-learning-report)
+SKILLS=(linkseed-student-growth-report linkseed-class-diagnosis-report)
 CONNECTOR_SKILL=linkseed
 
 # 技能包用固定时间戳打包。同一内容必须产出同一 sha256，否则重发会漂移。
@@ -114,7 +114,7 @@ say "产物目录  ${OUT}"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-# 1. 技能包。根目录必须含 4 个技能目录，安装脚本按目录名解压。
+# 1. 技能包。根目录必须含两个报告技能及一个连接器目录，安装脚本按目录名解压。
 #    连接器技能在仓库里是 skills/linkseed，包内必须落到根 linkseed。
 step "打技能包"
 STAGE="$(mktemp -d)"

@@ -5,12 +5,12 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 from render_report_v2 import find_browser
 
 
-def print_styles(width):
+def print_styles(width: int) -> str:
     # Keep the desktop layout at its original width; long custom reports may span pages.
     scale = min(1, (210 - 16) * 96 / 25.4 / width)
     return f"""<style>
@@ -25,7 +25,7 @@ def print_styles(width):
 </style>"""
 
 
-def render_pdf(html_path: Path, pdf_path: Path, *, width=1120):
+def render_pdf(html_path: Path, pdf_path: Path, *, width: int=1120) -> bool:
     """Return success only for a newly produced PDF; preserve an earlier file on failure."""
     browser = find_browser()
     if browser is None:
@@ -50,6 +50,8 @@ def render_pdf(html_path: Path, pdf_path: Path, *, width=1120):
             printed = printed.replace("</head>", print_styles(width) + "</head>", 1)
             source.write_text(printed, encoding="utf-8")
             produced = folder / "report.pdf"
+            # Retain browser-owned cache in OS temp; do not bulk-delete it during export.
+            profile = Path(mkdtemp(prefix="linkseed-report-browser-"))
             result = subprocess.run(
                 [
                     browser,
@@ -58,7 +60,7 @@ def render_pdf(html_path: Path, pdf_path: Path, *, width=1120):
                     "--no-sandbox",
                     "--no-pdf-header-footer",
                     "--virtual-time-budget=3000",
-                    f"--user-data-dir={folder / 'browser-profile'}",
+                    f"--user-data-dir={profile}",
                     f"--print-to-pdf={produced}",
                     source.as_uri(),
                 ],

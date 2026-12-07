@@ -3,25 +3,30 @@
 import argparse
 import json
 from pathlib import Path
-import shlex
+from cli_command import parse_cli_command
 import sys
 
 from fetch_student_data_v2 import cli_json, fetch_all_activities
+from usage_modules import collect_usage
 from report_scoring import (
     SCHEMA_VERSION,
     RUBRIC_VERSION,
     fingerprint,
     in_period,
-    judgment_counts,
+    bundle_totals,
 )
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(
         description="Fetch V3 report evidence (read only unless explicit evaluation flags are used)."
     )
     parser.add_argument("--user-id", type=int)
     parser.add_argument("--query")
+    parser.add_argument("--learning-plan-ids", help="Comma-separated exact learning plan IDs")
+    parser.add_argument("--flashcard-lesson-ids", help="Comma-separated exact whole flashcard lesson IDs")
+    parser.add_argument("--granularity", choices=["week", "month"])
+    parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--from", dest="from_date")
     parser.add_argument("--to", dest="to_date")
     parser.add_argument("--split-date")
@@ -34,40 +39,73 @@ def main():
     parser.add_argument("--cli-cmd", default="linkseed")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
-    cli = shlex.split(args.cli_cmd)
+    cli = parse_cli_command(args.cli_cmd)
+    def ids(raw: str | None) -> list[int] | None:
+        if raw is None:
+            return None
+        parts = raw.split(",")
+        if any(not part.strip().isdecimal() or int(part) <= 0 for part in parts):
+            raise ValueError("IDs must be positive integers separated by commas")
+        return sorted(set(int(part) for part in parts))
+    wanted = ids(args.activity_ids)
+    plans = ids(args.learning_plan_ids)
+    flashcards = ids(args.flashcard_lesson_ids)
+    if not args.from_date and not args.to_date and wanted is None and plans is None and flashcards is None:
+        raise ValueError("Specify a from/to range, learning plan IDs, or activity IDs")
+    if args.split_date:
+        if not args.granularity:
+            raise ValueError("--split-date has been replaced: choose --granularity week or month with an explicit from/to range")
+        print("--split-date is deprecated; the explicitly selected granularity is used.", file=sys.stderr)
+    if args.granularity and (not args.from_date or not args.to_date):
+        raise ValueError("Calendar analysis requires an explicit from/to range")
+    report_filters = {}
+    for flag, value in [("--from", args.from_date), ("--to", args.to_date), ("--learning-plan-ids", args.learning_plan_ids), ("--activity-ids", args.activity_ids)]:
+        if value is not None:
+            report_filters[flag] = value
     whoami = cli_json(cli, ["auth", "whoami"])
     user_id = args.user_id if args.user_id is not None else whoami["user_id"]
     filters = {
         "from": args.from_date,
         "to": args.to_date,
-        "split_date": args.split_date,
+        "split_date": None,
+        "granularity": args.granularity,
         "timezone": "Asia/Shanghai",
         "query": args.query,
+        "learning_plan_ids": plans,
+        "activity_ids": wanted,
+        "flashcard_lesson_ids": flashcards,
     }
     # Course update time is not answer time. Enumerate first; filter the actual evidence locally.
-    listed = fetch_all_activities(
-        cli, user_id=user_id, query=args.query, updated_from=None, updated_to=None
-    )
-    wanted = (
-        {int(x) for x in args.activity_ids.split(",")} if args.activity_ids else None
-    )
-    if wanted and not wanted.issubset({a["id"] for a in listed}):
-        raise ValueError(
-            "Frozen activity IDs are missing from the visible student activities"
+    usage = None
+    if flashcards is not None or args.granularity or (plans is None and wanted is None):
+        if args.query:
+            raise ValueError("Confirm exact content IDs before combining a keyword with usage queries")
+        usage_filters = dict(report_filters)
+        if args.flashcard_lesson_ids is not None:
+            usage_filters["--flashcard-lesson-ids"] = args.flashcard_lesson_ids
+        usage = collect_usage(cli, user_id=user_id, filters=usage_filters, granularity=args.granularity, allow_partial=args.allow_partial)
+        listed = usage["query"]["activities"]
+    else:
+        listed = fetch_all_activities(
+            cli, user_id=user_id, query=args.query, updated_from=None, updated_to=None,
+            report_filters=report_filters,
         )
     activities, generated = [], []
     for row in listed:
-        if wanted is not None and row["id"] not in wanted:
-            continue
-        detail = cli_json(
-            cli, ["activities", "show", str(row["id"]), "--report-evidence"]
-        )
+        if row.get("user_id") != user_id or (wanted is not None and row["id"] not in wanted) or (plans is not None and row.get("learning_plan_id") not in plans):
+            raise ValueError("CLI returned an activity outside the selected report scope")
+        detail_args = ["activities", "show", str(row["id"]), "--report-evidence"]
+        for flag in ("--from", "--to"):
+            if flag in report_filters:
+                detail_args.extend([flag, report_filters[flag]])
+        detail = cli_json(cli, detail_args)
         if detail.get("user_id") != user_id:
             raise ValueError("CLI returned another student's activity")
         evidence = detail.get("report_evidence")
         if (
             not isinstance(evidence, dict)
             or evidence.get("schema_version") != "activity-report-evidence-v1"
+            or evidence.get("query_schema") != "activity-query-v1"
         ):
             raise ValueError(
                 "The server does not support V3 report evidence; update the backend before generating a report"
@@ -87,25 +125,13 @@ def main():
             cli_json(cli, ["activities", "evaluation", "generate", str(row["id"])])
             generated.append(row["id"])
             detail = cli_json(
-                cli, ["activities", "show", str(row["id"]), "--report-evidence"]
+                cli, detail_args
             )
         detail["in_period"] = any(
             in_period(m.get("observed_at"), filters) for m in evidence["messages"]
         )
-        if detail["in_period"] or wanted is not None:
-            activities.append(detail)
+        activities.append(detail)
     activities.sort(key=lambda a: a["id"])
-    counts = []
-    for activity in activities:
-        counts.append(
-            judgment_counts(
-                [
-                    j
-                    for j in activity["report_evidence"]["judgments"]
-                    if in_period(j.get("observed_at"), filters)
-                ]
-            )
-        )
     bundle = {
         "schema_version": SCHEMA_VERSION,
         "rubric_version": RUBRIC_VERSION,
@@ -114,17 +140,10 @@ def main():
         "activities": activities,
         "analysis_status": "awaiting_observations",
         "generated_evaluation_ids": generated,
-        "totals": {
-            "total_activities": sum(a["in_period"] for a in activities),
-            "completed_activities": sum(
-                a["in_period"] and a["status"] == "completed" for a in activities
-            ),
-            **{
-                key: sum(c[key] for c in counts)
-                for key in ("correct", "submissions", "first_correct", "targets")
-            },
-        },
+        "totals": bundle_totals(activities, filters),
     }
+    if usage is not None:
+        bundle["learning_usage"] = usage
     bundle["evidence_fingerprint"] = fingerprint(bundle)
     path = Path(args.out)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +151,7 @@ def main():
         json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(
-        f"Fetched student {user_id}: {bundle['totals']['completed_activities']} completed; annotate observations before scoring -> {path}"
+        f"Fetched student {user_id}: {bundle['totals']['completed_activities']} currently completed among selected activity records; annotate observations before scoring -> {path}"
     )
     return 0
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shlex
+from cli_command import parse_cli_command
 import subprocess
 import sys
 from pathlib import Path
@@ -131,8 +131,10 @@ def fetch_all_activities(
     updated_from: str | None,
     updated_to: str | None,
     page_size: int = 100,
+    report_filters: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     collected: list[dict[str, Any]] = []
+    seen_ids: set[int] = set()
     offset = 0
     while True:
         args = ["activities", "list", "--limit", str(page_size), "--offset", str(offset)]
@@ -144,11 +146,19 @@ def fetch_all_activities(
             args.extend(["--updated-from", updated_from])
         if updated_to:
             args.extend(["--updated-to", updated_to])
+        for flag, value in (report_filters or {}).items():
+            args.extend([flag, value])
         payload = cli_json(cli_cmd, args)
+        if report_filters and payload.get("query_schema") != "activity-query-v1":
+            raise ValueError("Server does not support exact report queries; update the backend")
         rows = payload.get("activities") if isinstance(payload, dict) else []
         if not isinstance(rows, list):
             break
-        collected.extend(rows)
+        for row in rows:
+            if row["id"] in seen_ids:
+                raise ValueError("Activity list changed while paging (duplicate activity ID); retry the report query")
+            seen_ids.add(row["id"])
+            collected.append(row)
         if len(rows) < page_size:
             break
         offset += len(rows)
@@ -1232,7 +1242,7 @@ def main() -> int:
     parser.add_argument("--out", required=True, help="Output JSON path.")
     args = parser.parse_args()
 
-    cli_cmd = shlex.split(args.cli_cmd)
+    cli_cmd = parse_cli_command(args.cli_cmd)
     bundle = build_bundle(
         cli_cmd,
         user_id=args.user_id,

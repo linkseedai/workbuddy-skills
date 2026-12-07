@@ -9,6 +9,8 @@ from fractions import Fraction
 import hashlib
 import json
 
+JsonDict = dict[str, object]
+
 RUBRIC_VERSION = "classroom-performance-2026-11-v3"
 SCHEMA_VERSION = "student-bundle-v3"
 LOCAL_TZ = timezone(timedelta(hours=8))
@@ -105,7 +107,7 @@ KNOWLEDGE_CRITERIA = {
 }
 
 
-def normalize_point(name):
+def normalize_point(name: str) -> list[str]:
     if name in (
         "乘法求部分量与结果检验",
         "整数四则运算及检验",
@@ -119,14 +121,14 @@ def normalize_point(name):
     return [name.strip()] if name.strip() else []
 
 
-def stamp(raw):
+def stamp(raw: object) -> datetime | None:
     if not raw:
         return None
     value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def boundary(raw, *, upper=False):
+def boundary(raw: str | None, *, upper: bool=False) -> datetime | None:
     if not raw:
         return None
     if len(raw) == 10:
@@ -136,7 +138,7 @@ def boundary(raw, *, upper=False):
     return result.replace(tzinfo=LOCAL_TZ) if result.tzinfo is None else result
 
 
-def in_period(raw, filters):
+def in_period(raw: object, filters: JsonDict) -> bool:
     value = stamp(raw)
     if value is None:
         return False
@@ -145,11 +147,13 @@ def in_period(raw, filters):
     return (lower is None or lower <= value) and (upper is None or value < upper)
 
 
-def fingerprint(bundle):
+def fingerprint(bundle: JsonDict) -> str:
     payload = {
         key: bundle.get(key)
         for key in ("schema_version", "user_id", "filters", "activities")
     }
+    if "learning_usage" in bundle:
+        payload["learning_usage"] = bundle["learning_usage"]
     return hashlib.sha256(
         json.dumps(
             payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -157,7 +161,7 @@ def fingerprint(bundle):
     ).hexdigest()
 
 
-def rounded(value):
+def rounded(value: int | float | Fraction) -> int:
     if not isinstance(value, Fraction):
         value = Fraction(value)
     return int(
@@ -167,11 +171,11 @@ def rounded(value):
     )
 
 
-def mean(values):
+def mean(values: list[int | Fraction]) -> Fraction:
     return sum((Fraction(v) for v in values), Fraction()) / len(values)
 
 
-def practice_key(activity):
+def practice_key(activity: JsonDict) -> tuple[object, object, object]:
     return (
         activity.get("learning_plan_id") or f"course:{activity['id']}",
         activity.get("mode"),
@@ -179,7 +183,7 @@ def practice_key(activity):
     )
 
 
-def eligible(activity, filters, *, include_microcourses=False):
+def eligible(activity: JsonDict, filters: JsonDict, *, include_microcourses: bool=False) -> bool:
     evidence = activity.get("report_evidence") or {}
     dates = [
         stamp(m.get("observed_at"))
@@ -189,6 +193,7 @@ def eligible(activity, filters, *, include_microcourses=False):
     upper = boundary(filters.get("to"), upper=True)
     return (
         activity.get("status") == "completed"
+        and evidence.get("prior_context_complete", True) is True
         and (
             activity.get("plan_type") == "question"
             or (include_microcourses and activity.get("plan_type") == "knowledge")
@@ -203,7 +208,7 @@ def eligible(activity, filters, *, include_microcourses=False):
     )
 
 
-def chronology_consistent(activity):
+def chronology_consistent(activity: JsonDict) -> bool:
     messages = sorted(
         (activity.get("report_evidence") or {}).get("messages", []),
         key=lambda m: m["message_id"],
@@ -214,7 +219,7 @@ def chronology_consistent(activity):
     return all(before <= after for before, after in zip(dates, dates[1:]))
 
 
-def evidence_index(activity):
+def evidence_index(activity: JsonDict) -> dict[str, JsonDict]:
     evidence = activity.get("report_evidence") or {}
     return {
         row["evidence_id"]: row
@@ -223,7 +228,7 @@ def evidence_index(activity):
     }
 
 
-def validate_observations(bundle, payload):
+def validate_observations(bundle: JsonDict, payload: JsonDict) -> list[JsonDict]:
     if payload.get("schema_version") != "report-observations-v3":
         raise ValueError(
             "Expected report-observations-v3; V2 signals cannot be converted into V3 scores"
@@ -265,7 +270,7 @@ def validate_observations(bundle, payload):
         is_expression = criterion.startswith("expression.")
         if not eligible(activity, bundle["filters"], include_microcourses=is_expression):
             raise ValueError(
-                f"Only completed, in-period activities eligible for this criterion can be scored: {cid}"
+                f"Only completed, in-period activities with complete prior context eligible for this criterion can be scored: {cid}"
             )
         index = evidence_index(activity)
         refs, help_refs = row.get("evidence_ids", []), row.get("help_evidence_ids", [])
@@ -406,7 +411,7 @@ def validate_observations(bundle, payload):
     return validated
 
 
-def score_dimensions(observations):
+def score_dimensions(observations: list[JsonDict]) -> list[JsonDict]:
     dimensions = []
     for dim, (name, criteria) in DIMENSIONS.items():
         selected = [o for o in observations if o["criterion"].startswith(dim + ".")]
@@ -457,7 +462,7 @@ def score_dimensions(observations):
     return dimensions
 
 
-def knowledge_profile(activities, observations):
+def knowledge_profile(activities: list[JsonDict], observations: list[JsonDict]) -> JsonDict:
     counts = {"mastered": 0, "consolidating": 0, "focus": 0, "unknown": 0}
     names = sorted(
         {
@@ -528,7 +533,7 @@ def knowledge_profile(activities, observations):
     return {"counts": counts, "items": items, "total": len(items)}
 
 
-def judgment_counts(judgments):
+def judgment_counts(judgments: list[JsonDict]) -> dict[str, int]:
     judgments = sorted(
         judgments,
         key=lambda j: (
@@ -565,7 +570,7 @@ def judgment_counts(judgments):
     }
 
 
-def bundle_totals(activities, filters):
+def bundle_totals(activities: list[JsonDict], filters: JsonDict) -> dict[str, int]:
     counts = [
         judgment_counts(
             [
@@ -586,6 +591,7 @@ def bundle_totals(activities, filters):
         )
         for a in activities
         if chronology_consistent(a)
+        and a["report_evidence"].get("prior_context_complete", True) is True
     ]
     active = [
         a
@@ -603,7 +609,7 @@ def bundle_totals(activities, filters):
     }
 
 
-def growth_profile(bundle):
+def growth_profile(bundle: JsonDict) -> JsonDict:
     activities = [
         dict(a) for a in bundle["activities"] if eligible(a, bundle["filters"])
     ]
@@ -627,13 +633,15 @@ def growth_profile(bundle):
         "reason": "前后需要各有至少两次相同学案、相同课型的完整练习记录，才能比较变化。",
         "metrics": [],
     }
+    if bundle["filters"].get("granularity"):
+        return {**fallback, "reason": "自然周／月使用情况单独展示；不自动猜测前后比较分界。"}
     if not cut:
         return fallback
     split = boundary(cut)
     early = [a for a in activities if stamp(a["last_observed_at"]) < split]
     recent = [a for a in activities if stamp(a["last_observed_at"]) >= split]
 
-    def has_judgments(a):
+    def has_judgments(a: JsonDict) -> bool:
         return any(
             j.get("disposition") == "scored" for j in a["report_evidence"]["judgments"]
         )
@@ -646,7 +654,7 @@ def growth_profile(bundle):
     if len(early) < 2 or len(recent) < 2:
         return fallback
 
-    def group_counts(group, pen_only=False):
+    def group_counts(group: list[JsonDict], pen_only: bool=False) -> dict[str, int]:
         values = []
         for a in group:
             e = a["report_evidence"]
@@ -701,7 +709,7 @@ def growth_profile(bundle):
     }
 
 
-def compile_bundle(bundle, observations_payload):
+def compile_bundle(bundle: JsonDict, observations_payload: JsonDict) -> JsonDict:
     if bundle.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(
             "V3 scoring requires a V3 evidence bundle; V2 files stay on the V2 renderer"

@@ -1,16 +1,51 @@
 {
+  "requires_cli": "0.1.2",
+  "status": "local_candidate",
   "skills": [
     {
       "name": "linkseed-student-growth-report",
-      "version": "3.0.4",
+      "version": "3.1.0",
       "archive": "linkseed-student-growth-report.zip",
-      "sha256": "04504b976d812a1722a9ed8f037e880dab1808a476832c9462e2dfa3896da797"
+      "sha256": "d81eeb195e21d2222c4a75a47e67eab6a426cdb0a7512f5b49852ef5b376d998",
+      "files": {
+        "SKILL.md": "74d2ee1034ef64ca4ae838dfcc0634952055246558b1a02ccc0c2805f0f6f401",
+        "agents/openai.yaml": "f74272e25ab74c0afda66368bb4450bbacd86c4e6cd73cf50c5f1533fe3b164f",
+        "references/report-schema-v2.md": "d943d2f952ba5c356e2f2a462d2bc7d56bb09145b6ffc7214d7469c1397fcbe1",
+        "references/report-schema.md": "fa778527a53a83e5c3a58ee6ff3287af7c3beaf112e5d6c7dbba5ec77947c6fb",
+        "references/scoring-rubric.md": "515a537ff0030091ef1b004bf7234a86757536e6fe5d2cb210aece21dcb2c7af",
+        "scripts/cli_command.py": "bfdd4adea778a5113d10ea3442e46055887b79fe609b0365786dbbe0c744a0b4",
+        "scripts/compile_report.py": "0e2d924258313fa3d75d6165d3fb5d325b26b45148fc8452aef7a076faaa6cc8",
+        "scripts/fetch_student_data.py": "2ae22e1d92d7b421ba8e08bc7902614071a6167a25f11072c55977dd9fd6d77e",
+        "scripts/fetch_student_data_v2.py": "1f3aa1cde28955e86f942103a31ea39779be510f2738d01dcc8ec7e867fdf650",
+        "scripts/fetch_v3.py": "7ab0fa2487ee7e22ae8dcc6725bd58df9cfe4db071de2c7ebbdadd3343dc5a7a",
+        "scripts/render_report.py": "ca84082a0b2c319937c48a68c2c9b92214a8a9ed6b930c36a2dd48638050e84d",
+        "scripts/render_report_v2.py": "646880d5e6af9e9f35966aae98a19d0967fde7a6d23828e3549b12edbeab3e6d",
+        "scripts/render_v3.py": "7834c4f8e48932bac8008e347ee08f134849588c6febf772ba47c770ea9ef406",
+        "scripts/report_pdf.py": "17ba6ac95ac8385b7213f259d10526a90cd5f3dbfaeecd315897950456970f1b",
+        "scripts/report_scoring.py": "1ca6f45b565f308f98eafa3a6104af6aedab7616585c29a46f25743699055426",
+        "scripts/test_report_scoring.py": "47423b4f4c87b5d2ea0a7a2d39a7a7208f896d95fac624306cb464ca8f19dd25",
+        "scripts/usage_modules.py": "f86f28ca88bec8119cc60324ce97a2ed4eeac0ca64c1e8bf8d91db645c19d385"
+      }
     },
     {
-      "name": "linkseed-team-learning-report",
-      "version": "1.0.0",
-      "archive": "linkseed-team-learning-report.zip",
-      "sha256": "00c4a5565f9df59d78324d997dcbcfa07162c6ba7883673f5fe509f57c418755"
+      "name": "linkseed-class-diagnosis-report",
+      "version": "2.3.0",
+      "archive": "linkseed-class-diagnosis-report.zip",
+      "sha256": "fe0d4d8da373b08eaf207b84264b450a6791954508919e62bc73225590a834f1",
+      "files": {
+        "SKILL.md": "43475a5b8c250350a6820792525e537689e0ee63eab4b61b0ec162891ba7c50b",
+        "agents/openai.yaml": "27f522a43383ef6a6b801ca5776029bac531238d3d90a939755553a8c336d273",
+        "references/class-report-schema.md": "a30a0425d1dd00ceb611de4ef0fdfe9b091ce2c60af7a7b8d71f9c9b6205cc1a",
+        "scripts/cli_command.py": "bfdd4adea778a5113d10ea3442e46055887b79fe609b0365786dbbe0c744a0b4",
+        "scripts/fetch_class_data.py": "47b005b6d3db1edca109bee850d95e2a092a970aeb083db44a58c16aba691ee9",
+        "scripts/group_query.py": "48c6790a84d6e8c7181e7847e036cf832ccb52adde5b27694cbe13acf4430162",
+        "scripts/group_render.py": "4000e83e59d7f4d08bec5af727c08c6cacbd4d0f26609d9cd0aaffd30065f9f8",
+        "scripts/render_class_report.py": "fbc778737c0312f96549b5e8794c5f01bdc945b17eb94314a67b94f5db449e5b",
+        "scripts/report_pdf.py": "d5236199afe3bfaf13aef52236f1419819184b3e7dd691465f26645b212a217f"
+      }
     }
-  ]
+  ],
+  "suite_sha256": "0477351ae0562043aea3e249f1c40cf6b9a343a9273cf658dfd3b500133c1f22",
+  "connector_sha256": "64182e0ef7e8b75299c5cc90db81a771776755befca12140f35628caa8397d02",
+  "skills_tar_sha256": "14e5cd1b4d97f1814a2bbdc219498a884fba37c02282d76d94a887a40a359026"
 }

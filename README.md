@@ -1,6 +1,6 @@
 # workbuddy-skills
 
-LinkSeed 教师学情套件。含 1 个连接器和 3 个报告技能。
+LinkSeed 教师学情套件。含 1 个连接器和 2 个报告技能。
 
 ## 最新报告技能（2026-12-03）
 
@@ -8,14 +8,14 @@ LinkSeed 教师学情套件。含 1 个连接器和 3 个报告技能。
 
 | 技能 | 版本 | 手动安装包 |
 | --- | --- | --- |
-| 个人成长报告 | 3.0.4 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
-| 团队学情对比 | 1.0.0 | [linkseed-team-learning-report.zip](dist/linkseed-team-learning-report.zip) |
+| 个人成长报告 | 3.1.0 | [linkseed-student-growth-report.zip](dist/linkseed-student-growth-report.zip) |
+| 班级／指定学生群体报告 | 2.3.0 | [linkseed-class-diagnosis-report.zip](dist/linkseed-class-diagnosis-report.zip) |
 
 安装包版本和 SHA-256 见 [report-skills.json](dist/report-skills.json)。
 
-下载所需 ZIP，在 WorkBuddy 的技能安装入口导入。每个独立 ZIP 的根目录含 `SKILL.md`；更新后重启 WorkBuddy，并确认所加载技能的版本。也可将仓库中的同名目录复制到 `~/.workbuddy/skills/`，更新原来的同名技能目录。班级诊断技能继续保留。
+下载所需 ZIP，在 WorkBuddy 的技能安装入口导入。每个独立 ZIP 的根目录含 `SKILL.md`；更新后重启 WorkBuddy，并确认所加载技能的版本。也可将仓库中的同名目录复制到 `~/.workbuddy/skills/`，更新原来的同名技能目录。原团队学情对比已合入班级诊断；手动升级时，请先备份并将旧 `linkseed-team-learning-report` 目录移出 `~/.workbuddy/skills/`，避免继续加载旧入口。
 
-个人报告需要 Python 3.10 或更高版本，以及本机 Chrome 或 Edge（导出 PDF/PNG）。CLI 须支持 `activities show <id> --report-evidence --json`，目标后端须返回原始证据。团队报告须通过 `linkseed learning --help` 确认 snapshot、compare 命令，并连接支持 timeline 的后端；跨学生读取需管理员权限。仅更新技能包不会更新 CLI 或后端。
+个人报告需要 Python 3.10 或更高版本，以及本机 Chrome 或 Edge（导出 PDF/PNG）。新报告需要 CLI 0.1.2 和匹配的后端。使用前运行 `linkseed --version` 核对；版本较旧或不识别该命令时，请联系维护者升级 CLI。若提示后端能力不足，请联系维护者更新后端。跨学生或群体读取需管理员权限。仅更新技能包不会更新 CLI 或后端。
 
 个人报告按技能说明重新取数 → 提取并复核观察 → 编译 → 导出。编译后的数据必须为 `student-bundle-v3`。旧 V2 数据仍由兼容入口生成旧版样式；升级技能后不要把旧 bundle 当作本次新数据。评分依据单独保存在附录，主报告输出 PDF、PNG、HTML 和转发文案。
 
@@ -27,8 +27,7 @@ LinkSeed 教师学情套件。含 1 个连接器和 3 个报告技能。
 | --- | --- | --- |
 | 连接器 | `linkseed` | 登录 LinkSeed，查询学习数据 |
 | 技能 | `linkseed-student-growth-report` | 生成学生成长报告 |
-| 技能 | `linkseed-class-diagnosis-report` | 生成班级诊断报告 |
-| 技能 | `linkseed-team-learning-report` | 对比时间窗或真实快照，生成团队学情分析 |
+| 技能 | `linkseed-class-diagnosis-report` | 按班级或指定学生生成群体报告，支持周／月与快照对比 |
 
 ## 2. 安装
 
@@ -47,7 +46,7 @@ irm https://linkseedcdn.lessonian.com/dist/linkseedai/install.ps1 | iex
 安装器执行 3 个步骤：
 
 1. 安装 CLI 到 `~/.local/bin`。
-2. 安装 4 个技能到 `~/.workbuddy/skills/`。
+2. 安装连接器及 2 个报告技能到 `~/.workbuddy/skills/`。
 3. 校验每个文件的 sha256。
 
 ## 3. 登录
@@ -171,7 +170,7 @@ FORCE=1 bash install/publish.sh
 
 ## 6. 版本限制
 
-- 当前 CLI 版本 `v0.1.1`。
+- 当前 CDN 安装的 CLI 仍为 `v0.1.1`，本次新报告需要升级到 `0.1.2`；仅重装旧 CDN 包无法完成升级。
 - 当前 CDN 有 `darwin-arm64` 与 `darwin-amd64` 包。Linux、Windows 报「找不到平台清单」。
 - 报告脚本校验 `user_id` 一致性。数据混入其他学生时，拒绝生成报告。
 - 登录采用终端交互式输入。`linkseed auth login` 不输出 OAuth URL。
