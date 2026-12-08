@@ -69,7 +69,6 @@ def main() -> int:
         "to": args.to_date,
         "split_date": None,
         "granularity": args.granularity,
-        "timezone": "Asia/Shanghai",
         "query": args.query,
         "learning_plan_ids": plans,
         "activity_ids": wanted,

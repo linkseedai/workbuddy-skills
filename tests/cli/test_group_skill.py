@@ -30,10 +30,10 @@ def group_bundle() -> JsonObject:
         "capture_started_at": "2026-12-04T01:00:00Z", "capture_finished_at": "2026-12-04T01:01:00Z", "principal_user_id": 9,
         "scope": {"mode": "group", "activity_types": ["flashcard"], "filters": {"user_ids": ["7", "10"], "flashcard_lesson_ids": ["20"], "from": "2026-11-01", "to": "2026-11-30"}},
         "users": [{"user_id": 7, "username": "private-alice"}, {"user_id": 10, "nickname": "private-bob"}], "activities": [],
-        "summary": {"selected_users": 2, "users_with_activities": 1, "activities": 0, "currently_completed_activities": 0, "repeat_activities_in_selection": 0, "flashcard_open_events": 3},
-        "flashcards": {"query_schema": "flashcard-usage-v1", "coverage_started_at": "2026-11-15T00:00:00Z", "coverage_status": "partial", "legacy_basis": "current_published_card_membership",
-            "events": [{"id": index, "user_id": 7, "flashcard_id": 99, "flashcard_lesson_id": 20, "opened_at": "2026-11-20T00:00:00Z"} for index in [1, 2, 3]],
-            "legacy_progress": [{"user_id": 7, "flashcard_id": 99, "flashcard_lesson_id": 20, "view_count": 100}], "lessons": [{"id": 20, "name": "test"}]}}
+        "summary": {"selected_users": 2, "users_with_activities": 1, "activities": 0, "currently_completed_activities": 0, "repeat_activities_in_selection": 0, "flashcard_view_count": 3, "flashcard_exact_view_count": 3, "flashcard_unsplittable_cards": 0},
+        "flashcards": {"query_schema": "flashcard-progress-v1", "basis": "current_published_card_membership", "observed_at": "2026-12-04T01:00:00Z",
+            "progress": [{"id": 1, "user_id": 7, "flashcard_id": 99, "flashcard_lesson_id": 20, "view_count": 3, "first_viewed_at": "2026-11-20T00:00:00Z", "last_viewed_at": "2026-11-20T00:00:00Z", "period_attribution": "exact", "period_view_count": 3}],
+            "lessons": [{"id": 20, "name": "test"}]}}
     query["fingerprint"] = digest(query)
     return {"schema_version": "group-learning-bundle-v1", "query": query, "analysis": calendar_report(query, "2026-11-01", "2026-11-30", "week"), "display_name": "学习小组", "anonymize": True}
 
@@ -54,10 +54,33 @@ def test_group_skill_anonymizes_all_public_formats_and_keeps_counts(tmp_path: Pa
     for public in [html, markdown]:
         assert "private-alice" not in public and "private-bob" not in public
         assert "学生01" in public and "学生02" in public
-        assert "100次" in public and "未覆盖" in public
+        assert "累计3次" in public
+        assert "未覆盖" not in public and "上海" not in public
         assert "2026-11-01" in public
-    assert "闪卡打开3次" in markdown
+    assert "累计3次" in markdown
     assert "0项" in markdown
+
+
+def test_unsplit_flashcard_counts_are_not_drawn_as_period_bars(tmp_path: Path) -> None:
+    data = group_bundle()
+    query = data["query"]
+    assert isinstance(query, dict)
+    flashcards = query["flashcards"]
+    assert isinstance(flashcards, dict)
+    progress = flashcards["progress"]
+    assert isinstance(progress, list)
+    progress.append({
+        "id": 2, "user_id": 7, "flashcard_id": 100, "flashcard_lesson_id": 20, "view_count": 100,
+        "first_viewed_at": "2026-10-01T00:00:00Z", "last_viewed_at": "2026-12-20T00:00:00Z",
+        "period_attribution": "unknown", "period_view_count": None,
+    })
+    query["fingerprint"] = digest(query)
+    data["analysis"] = calendar_report(query, "2026-11-01", "2026-11-30", "week")
+    result = execute(data, tmp_path)
+    assert result.returncode == 0, result.stderr
+    html = (tmp_path / "out/学习小组-学情报告.html").read_text(encoding="utf-8")
+    assert "无法拆分" in html and "background:#8024ff" not in html
+    assert "100次" not in html.split("可确定次数")[1]
 
 
 def test_group_skill_recomputes_analysis_and_rejects_edited_numbers(tmp_path: Path) -> None:
@@ -104,7 +127,7 @@ data={'schema_version':'student-bundle-v3','user_id':7,'filters':{'from':'2026-1
 result=compile_bundle(data,{'schema_version':'report-observations-v3','evidence_fingerprint':fingerprint(data),'observations':[],'review_status':'reviewed'})
 assert all(item['score'] is None for item in result['radar_profile']['dimensions'])
 assert result['knowledge_mastery']['counts']['mastered']==0
-assert len(result['learning_usage']['query']['flashcards']['events'])==3
+assert result['learning_usage']['query']['flashcards']['progress'][0]['view_count']==3
 """
     result = subprocess.run([sys.executable, "-c", code, str(ROOT / "linkseed-student-growth-report/scripts"), str(source)], capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert result.returncode == 0, result.stderr

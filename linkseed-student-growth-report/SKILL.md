@@ -23,16 +23,16 @@ metadata:
 python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-25 --out out/evidence.json
 ```
 
-日期按上海时区实际行为时间筛选，`--to` 包含当天。按周或月时，确认颗粒度并传 `--granularity week` 或 `--granularity month`，需要显式 from/to；不猜分界日。旧 `--split-date` 会给出迁移说明，不能用它替代周/月。
+日期按日历日筛选，`--to` 包含当天。按周或月时，确认颗粒度并传 `--granularity week` 或 `--granularity month`，需要显式 from/to；不猜分界日。旧 `--split-date` 会给出迁移说明，不能用它替代周/月。
 
-比较学习量前，逐对核对 CLI 的 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段事件记录覆盖均为 complete。完整周期的学案活动或消息数即使为0仍有效，不能只统计有记录的周期。不完整周期只列实际数值和覆盖天数，不称为可比。有效完整周期不足两段时，结论写“本期记录可列出，暂不能比较学习量变化”。
+比较学习量前，逐对核对 CLI 的 `transitions[].partial_periods`，只有为 false 的两个完整周期才能判断增加、减少或持平；闪卡还要求两段里每张卡的首次和最近打开都落在该段内。存在无法拆分的卡片时，写“暂不能比较闪卡观看次数”，不把累计次数填进某一周，也不把无法判断写成 0。完整周期的学案活动或消息数即使为0仍有效，不能只统计有记录的周期。不完整周期只列实际数值和覆盖天数，不称为可比。有效完整周期不足两段时，结论写“本期记录可列出，暂不能比较学习量变化”。
 
 ```bash
 python "<skill_root>/scripts/fetch_student_data.py" --user-id 9 --from 2026-10-01 --to 2026-11-30 --granularity month --out out/evidence.json
 python "<skill_root>/scripts/fetch_student_data.py" --flashcard-lesson-ids 20,21 --out out/flashcards.json
 ```
 
-`--flashcard-lesson-ids` 指一个或多个整套闪卡内容，不是单卡或事件ID。只选闪卡不额外采集学案，只选学案/活动不额外采集闪卡，只给时间则联合采集；可同时指定两类内容并分别筛选。`learning_usage` 保留实际CLI查询与周期分析，默认只读；闪卡打开不参与五维或知识掌握评分。只有闪卡时，学案能力待观察仍可导出，正文应写使用事实而非能力判断。
+`--flashcard-lesson-ids` 指一个或多个整套闪卡内容，不是单卡 ID。只选闪卡不额外采集学案，只选学案/活动不额外采集闪卡，只给时间则联合采集；可同时指定两类内容并分别筛选。`learning_usage` 保留实际CLI查询与周期分析，默认只读；闪卡打开不参与五维或知识掌握评分。只有闪卡时，学案能力待观察仍可导出，正文应写使用事实而非能力判断。
 
 先确认要分析的学生与课程范围。普通用户仅查本人；管理员可指定一个学生。用户只说“生成报告”且未说明期间或明确课程时，先澄清，不默认读取全部历史。角色以 `whoami` 与服务端校验为准，不按“学生／老师”的自称判断。
 
@@ -40,7 +40,7 @@ python "<skill_root>/scripts/fetch_student_data.py" --flashcard-lesson-ids 20,21
 
 取数返回跨度超过一年时，停止本次报告，说明上限并请用户选择明确的 from/to；收到选择后再重新查询。等待期间保留失败记录，不自行改日期、拆多个时间窗拼接，或换详情接口凑出超过一年的同一份报告。
 
-闪卡、周期及仅时间请求通过 `learning query` 精确采集，周期用 `learning report` 复算；原有仅学案精确请求仍可通过 `activities list` 查询；详情用 `activities show <id> --report-evidence` 及同一 from/to 读取。日期按上海时区解释，to 包含当天，from/to 必须成对，最多连续十二个日历月。完整翻页；返回其他用户、学案或活动时停止，不将错误数据交给评分器。服务器缺少 `activity-query-v1` 能力标记时明确要求更新后端，不回退为宽范围查询。
+闪卡、周期及仅时间请求通过 `learning query` 精确采集，周期用 `learning report` 复算；原有仅学案精确请求仍可通过 `activities list` 查询；详情用 `activities show <id> --report-evidence` 及同一 from/to 读取。日期按日历日解释，to 包含当天，from/to 必须成对，最多连续十二个日历月。完整翻页；返回其他用户、学案或活动时停止，不将错误数据交给评分器。服务器缺少 `activity-query-v1` 能力标记时明确要求更新后端，不回退为宽范围查询。
 
 服务器须支持 `activities show <id> --report-evidence --json`。缺少该能力就停止并说明需要更新服务器，不用旧汇总数假装原始证据。
 

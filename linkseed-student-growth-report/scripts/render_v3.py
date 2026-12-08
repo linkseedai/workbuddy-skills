@@ -267,8 +267,17 @@ def build_html(bundle: JsonDict, report: JsonDict) -> str:
     footer_label = "本期闪卡使用记录" if usage_only else "本期课堂表现评分"
     kpi_html = f'''<div class="kpis"><div class="kpi"><div class="symbol">▤</div><label>当前已完成活动</label><strong>{totals["completed_activities"]}</strong><small>项 · 本期有记录</small></div><div class="kpi"><div class="symbol">✓</div><label>首次答对要点</label><strong>{first_correct}</strong><small>{first_unit}</small></div></div>'''
     if usage_only:
-        events = bundle["learning_usage"]["query"].get("flashcards", {}).get("events", [])
-        kpi_html = f'<div class="kpis"><div class="kpi"><label>闪卡打开</label><strong>{len(events)}</strong><small>次</small></div><div class="kpi"><label>有记录的闪卡课程</label><strong>{len({event["flashcard_lesson_id"] for event in events})}</strong><small>套</small></div></div>'
+        progress = bundle["learning_usage"]["query"].get("flashcards", {}).get("progress", [])
+        cumulative = sum(int(item["view_count"]) for item in progress)
+        lessons = len({item["flashcard_lesson_id"] for item in progress})
+        exact = cumulative if progress and all(item.get("period_attribution") == "exact" for item in progress) else None
+        if not progress:
+            count_html = "<strong>当前已发布卡片下没有观看累计记录</strong>"
+        elif exact is None:
+            count_html = f"<strong>{cumulative}</strong><small>次累计，本次无法拆分</small>"
+        else:
+            count_html = f"<strong>{exact}</strong><small>次</small>"
+        kpi_html = f'<div class="kpis"><div class="kpi"><label>闪卡累计</label>{count_html}</div><div class="kpi"><label>有记录的闪卡课程</label><strong>{lessons}</strong><small>套</small></div></div>'
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{label}数学学习成长报告</title><style>{CSS}</style></head><body class="responsive"><div class="report" id="report-root">
 <header><div class="brand-line"><div class="brand"><span class="brand-icon">✦</span>LinkSeed AI</div><span class="date">▦　{esc(period)}</span></div><h1>{label} 数学学习成长报告</h1></header>
 <section class="card summary"><div><h2>{esc(report["headline"])}</h2><p>{esc(report["summary"]["text"])}</p></div>{kpi_html}</section>
