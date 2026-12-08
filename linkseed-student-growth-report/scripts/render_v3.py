@@ -18,7 +18,7 @@ from report_scoring import (
 )
 from render_report_v2 import render_png, report_filename, without_display_version
 from report_pdf import render_pdf
-from usage_modules import usage_html, usage_share, validate_usage
+from usage_modules import flashcard_rows, recorded_flashcard_lessons, usage_html, usage_share, validate_usage
 
 JsonDict = dict[str, object]
 
@@ -267,9 +267,9 @@ def build_html(bundle: JsonDict, report: JsonDict) -> str:
     footer_label = "本期闪卡使用记录" if usage_only else "本期课堂表现评分"
     kpi_html = f'''<div class="kpis"><div class="kpi"><div class="symbol">▤</div><label>当前已完成活动</label><strong>{totals["completed_activities"]}</strong><small>项 · 本期有记录</small></div><div class="kpi"><div class="symbol">✓</div><label>首次答对要点</label><strong>{first_correct}</strong><small>{first_unit}</small></div></div>'''
     if usage_only:
-        progress = bundle["learning_usage"]["query"].get("flashcards", {}).get("progress", [])
+        progress = flashcard_rows(bundle["learning_usage"]["query"])
         cumulative = sum(int(item["view_count"]) for item in progress)
-        lessons = len({item["flashcard_lesson_id"] for item in progress})
+        lessons = recorded_flashcard_lessons(progress, dated=bool(filters.get("from") and filters.get("to")))
         exact = cumulative if progress and all(item.get("period_attribution") == "exact" for item in progress) else None
         if not progress:
             count_html = "<strong>当前已发布卡片下没有观看累计记录</strong>"

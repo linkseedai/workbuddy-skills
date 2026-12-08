@@ -28,12 +28,28 @@ def collect_usage(cli: list[str], *, user_id: int, filters: dict, granularity: s
     return {"query": query, "analysis": analysis}
 
 
+def flashcard_rows(query: dict) -> list[dict]:
+    flash = query.get("flashcards")
+    if flash is None:
+        return []
+    if not isinstance(flash, dict) or flash.get("query_schema") != "flashcard-progress-v1":
+        raise ValueError("Unsupported flashcard usage evidence; update the backend or CLI")
+    value = flash.get("progress")
+    return value if isinstance(value, list) else []
+
+
+def recorded_flashcard_lessons(rows: list[dict], *, dated: bool) -> int:
+    allowed = {"exact", "at_least_one"} if dated else {"lifetime"}
+    return len({item.get("flashcard_lesson_id") for item in rows if item.get("period_attribution") in allowed})
+
+
 def validate_usage(usage: dict, user_id: int, cli: list[str], filters: dict) -> None:
     query = usage["query"]
     body = {key: value for key, value in query.items() if key != "fingerprint"}
     fingerprint = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     if query.get("query_schema") != "learning-query-v1" or query.get("fingerprint") != fingerprint:
         raise ValueError("Invalid learning usage snapshot; collect the original data again")
+    _ = flashcard_rows(query)
     if query["scope"]["mode"] != "individual" or [user["user_id"] for user in query["users"]] != [user_id]:
         raise ValueError("Usage module belongs to another report scope")
     actual = query["scope"]["filters"]
@@ -59,6 +75,8 @@ def validate_usage(usage: dict, user_id: int, cli: list[str], filters: dict) -> 
 
 
 def _progress(flash: dict) -> list[dict]:
+    if flash.get("query_schema") != "flashcard-progress-v1":
+        raise ValueError("Unsupported flashcard usage evidence; update the backend or CLI")
     value = flash.get("progress")
     return value if isinstance(value, list) else []
 

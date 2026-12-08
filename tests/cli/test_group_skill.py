@@ -102,6 +102,24 @@ def test_group_export_failure_is_not_reported_as_success(tmp_path: Path) -> None
     assert "PNG export failed" in result.stderr and "Group report written:" not in result.stdout
 
 
+def test_old_flashcard_schema_without_analysis_is_not_rendered_as_empty(tmp_path: Path) -> None:
+    data = group_bundle()
+    data["analysis"] = None
+    query = data["query"]
+    assert isinstance(query, dict)
+    query["flashcards"] = {"query_schema": "flashcard-usage-v1", "events": [{"id": 1, "user_id": 7, "view_count": 3}]}
+    query["fingerprint"] = digest(query)
+    result = execute(data, tmp_path)
+    assert result.returncode != 0
+    assert "update the backend or CLI" in result.stderr
+    assert not (tmp_path / "out").exists()
+    path = tmp_path / "usage.json"
+    path.write_text(json.dumps({"query": query, "analysis": None}), encoding="utf-8")
+    code = "import sys,json;sys.path.insert(0,sys.argv[1]);from usage_modules import flashcard_rows,recorded_flashcard_lessons,validate_usage;u=json.load(open(sys.argv[2],encoding='utf-8'));\ntry:\n validate_usage(u,7,[],u['query']['scope']['filters'])\nexcept ValueError as exc:\n assert 'update the backend or CLI' in str(exc)\nelse:\n raise SystemExit('old schema was accepted')\nprogress=[{'flashcard_lesson_id':20,'period_attribution':'unknown'},{'flashcard_lesson_id':21,'period_attribution':'exact'},{'flashcard_lesson_id':22,'period_attribution':'lifetime'}]\nassert recorded_flashcard_lessons(progress, dated=True)==1\nassert recorded_flashcard_lessons(progress, dated=False)==1\nassert flashcard_rows({'flashcards':None})==[]"
+    checked = subprocess.run([sys.executable, "-c", code, str(ROOT / "linkseed-student-growth-report/scripts"), str(path)], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert checked.returncode == 0, checked.stderr
+
+
 def test_personal_usage_must_match_the_report_period(tmp_path: Path) -> None:
     data = group_bundle()
     query = data["query"]

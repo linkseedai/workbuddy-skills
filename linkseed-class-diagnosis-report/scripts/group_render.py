@@ -39,12 +39,21 @@ def export_png(source: Path, target: Path) -> bool:
         return True
 
 
+def require_flashcard_schema(query: dict) -> None:
+    flash = query.get("flashcards")
+    if flash is None:
+        return
+    if not isinstance(flash, dict) or flash.get("query_schema") != "flashcard-progress-v1":
+        raise ValueError("Unsupported flashcard usage evidence; update the backend or CLI")
+
+
 def validate(bundle: dict, cli: list[str]) -> None:
     query = bundle["query"]
     if query.get("query_schema") != "learning-query-v1" or query.get("fingerprint") != digest(query):
         raise ValueError("Invalid query evidence; collect the original data again")
     if query["scope"]["mode"] != "group":
         raise ValueError("This renderer requires an authorized group query")
+    require_flashcard_schema(query)
     analysis = bundle.get("analysis")
     if analysis is None:
         return
@@ -65,6 +74,7 @@ def validate(bundle: dict, cli: list[str]) -> None:
 
 def build_html(bundle: dict) -> tuple[str, str]:
     query, analysis = bundle["query"], bundle.get("analysis")
+    require_flashcard_schema(query)
     users, courses = query["users"], query["activities"]
     flash = query.get("flashcards")
     progress = flash.get("progress", []) if flash else []
